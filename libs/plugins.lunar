@@ -71,7 +71,7 @@ plugin_call() {
 
 
 update_plugin() {
-  local SECTION PLUGIN
+  local SECTION PLUGIN PARENT_COMM
   debug_msg "update_plugin($@)"
   # update plugins of all modules or a specific one
   #
@@ -90,7 +90,8 @@ update_plugin() {
         # Force a reload in the parent lin process,
         # this is required if a module dependency adds a plugin
         if [ "$MAIN_PPID" != "$PPID" ]; then
-          case "$(cat /proc/$PPID/comm 2>/dev/null)" in
+          { read -r PARENT_COMM < /proc/$PPID/comm; } 2>/dev/null
+          case "$PARENT_COMM" in
             lin)
               kill -USR1 $PPID
             ;;
