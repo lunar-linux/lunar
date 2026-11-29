@@ -90,7 +90,7 @@ update_plugin() {
         # Force a reload in the parent lin process,
         # this is required if a module dependency adds a plugin
         if [ "$MAIN_PPID" != "$PPID" ]; then
-          case "$(ps -o comm= -p $PPID)" in
+          case "$(cat /proc/$PPID/comm 2>/dev/null)" in
             lin)
               kill -USR1 $PPID
             ;;
