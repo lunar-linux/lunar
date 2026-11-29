@@ -94,11 +94,23 @@ function unlock_file() {
 }
 
 
+# pid_cmdline_has PID STRING: true if process PID is running and its
+# command line contains STRING. Reads /proc with bash builtins, so it
+# needs neither ps (procps) nor a fork.
+pid_cmdline_has() {
+  local -a ARGS
+  local IFS=' '
+  [[ $1 =~ ^[0-9]+$ ]] &&
+  { mapfile -d '' -t ARGS < /proc/$1/cmdline; } 2>/dev/null &&
+  [[ "${ARGS[*]}" == *"$2"* ]]
+}
+
+
 lin_locked()  {
   debug_msg "lin_locked ($@)"
-  [     -f        /var/lock/installing.$1  ]  &&
-  ps        `cat "/var/lock/installing.$1"`    |
-  grep  -q  "lin"
+  local PID
+  [ -f /var/lock/installing.$1 ] &&
+  { read -r PID < /var/lock/installing.$1; pid_cmdline_has "$PID" lin; }
 }
 
 
