@@ -56,7 +56,8 @@ renew() {
 
 update() {
   debug_msg "update ($@)"
-  if ps -C lin > /dev/null ; then
+  # is any lin running? /proc/PID/comm is the name "ps -C" matches
+  if grep -qx lin /proc/[0-9]*/comm 2> /dev/null ; then
     error_message "${PROBLEM_COLOR}Unable to update lunar concurrently while installing.${DEFAULT_COLOR}"
     return 1
   fi

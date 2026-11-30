@@ -18,12 +18,9 @@ lget_lock() {
 
 lget_locked() {
 	debug_msg "lget_locked ($@)"
-	if [ -f "/var/lock/lgetting.$MODULE" ] &&
-			ps `cat "/var/lock/lgetting.$MODULE"` | grep	-q	"lget" ; then
-		true
-	else
-		false
-	fi
+	local PID
+	[ -f "/var/lock/lgetting.$MODULE" ] &&
+	{ read -r PID < "/var/lock/lgetting.$MODULE"; pid_cmdline_has "$PID" lget; }
 }
 
 
