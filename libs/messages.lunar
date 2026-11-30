@@ -125,7 +125,7 @@ report() {
 
 
 query() {
-  local RESPONSE
+  local RESPONSE STATUS
   debug_msg "query ($@)"
   # 2 arguments
   # query "what do you want?  "  DEFAULT
@@ -138,8 +138,16 @@ query() {
       fi
       echo -e -n "${QUERY_COLOR}$1${QUERY_COLOR} [$2] ${DEFAULT_COLOR}"
       read -t $PROMPT_DELAY -n 1 RESPONSE
+      STATUS=$?
       if [ -z "$RESPONSE" ]; then
         RESPONSE=${RESPONSE:-$2}
+        # read failed without timing out (status > 128): stdin is at end of
+        # file, so asking again returns at once and would loop forever
+        if (( STATUS > 0 && STATUS <= 128 )) && [[ ! "$RESPONSE" =~ ^[yYnN]$ ]]; then
+          echo
+          message "${PROBLEM_COLOR}Error: no input left and \"$2\" is not a valid default (y or n) in query()${DEFAULT_COLOR}"
+          exit 1
+        fi
       else
         echo
       fi
