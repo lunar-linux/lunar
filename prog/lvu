@@ -886,8 +886,12 @@ show_info() {
       fi
       echo -n "  Last compile time: "
       TIMES=($(main compile $1 | grep 'Mark Compile ' | cut -d \" -f6 | while read TIME; do date +%s -d "$TIME"; done))
-      CTIME=$((${TIMES[1]} - ${TIMES[0]}))
-      echo "$((CTIME / 60))m$((CTIME % 60))s"
+      if [ ${#TIMES[@]} -ge 2 ] && [ -n "${TIMES[0]}" ] && [ -n "${TIMES[1]}" ]; then
+        CTIME=$((${TIMES[1]} - ${TIMES[0]}))
+        echo "$((CTIME / 60))m$((CTIME % 60))s"
+      else
+        echo "never (no successful compile log)"
+      fi
       echo -n "  Approx. Size:      "
       main size $1
       echo -n "  Files Installed:   "

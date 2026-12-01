@@ -12,6 +12,7 @@
 
 start_logging () {
   debug_msg "start_logging  ($@)"
+  LIN_ERROR=""   # Reset the failure marker at the start of every build.
   temp_create C_LOG "${MODULE}.compile-log"
   export C_LOG
   temp_create C_FIFO "${MODULE}.compile-fifo"
@@ -37,11 +38,21 @@ stop_logging() {
     fi
   fi
   echo "++ Mark Compile stop   : \"$MODULE\" \"$VERSION\" \"$(date -Ru)\"" >> $C_LOG
+
+  # Store failed builds in a separate log so that a later failure never
+  # overwrites the compile log of the last successful build.  Tools such as
+  # "lvu info" read the fixed-name log to report the last compile time.
+  if [ -n "$LIN_ERROR" ]; then
+    LOG_TARGET="$COMPILE_LOGS/$MODULE-$VERSION.failed.${COMPRESS_METHOD}"
+  else
+    LOG_TARGET="$COMPILE_LOGS/$MODULE-$VERSION.${COMPRESS_METHOD}"
+  fi
+
   message  "${MESSAGE_COLOR}Creating"                        \
-           "${FILE_COLOR}$COMPILE_LOGS/$MODULE-$VERSION.${COMPRESS_METHOD}"  \
+           "${FILE_COLOR}$LOG_TARGET"  \
            "${DEFAULT_COLOR}"
 
-  ${COMPRESS_METHOD/bz2/bzip2} -9f $COMPRESS_METHOD_ARGS < $C_LOG > $COMPILE_LOGS/$MODULE-$VERSION.${COMPRESS_METHOD}
+  ${COMPRESS_METHOD/bz2/bzip2} -9f $COMPRESS_METHOD_ARGS < $C_LOG > "$LOG_TARGET"
   temp_destroy $C_LOG
   temp_destroy $C_FIFO
 }
