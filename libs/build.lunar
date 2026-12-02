@@ -171,6 +171,41 @@ prepare_install() {
 }
 
 
+# function : install_destdir
+# usage    : install_destdir <dir>
+# purpose  : install a staging tree (e.g. from make DESTDIR=<dir> install)
+#            onto /. Call it after prepare_install, in place of
+#            "cp -r <dir>/* /" or "cpio -p /". Works the same on split and
+#            merged /usr:
+#            - directories, and symlinks to directories, that already exist
+#              on / are left as they are: their owner and mode don't change,
+#              and symlinks such as /lib -> usr/lib or /lib64 are followed,
+#              never replaced
+#            - existing files are replaced, not rewritten in place, so
+#              libraries and programs in use keep working
+install_destdir() {
+  local DIR=$1 ENTRY
+  debug_msg "install_destdir ($@)"
+
+  if [ -z "$DIR" ] || [ ! -d "$DIR" ]; then
+    message "${PROBLEM_COLOR}install_destdir: no such directory \"$DIR\"${DEFAULT_COLOR}"
+    return 1
+  fi
+
+  (
+    set -o pipefail
+    cd "$DIR" &&
+    find . -mindepth 1 -print0 | while IFS= read -r -d '' ENTRY; do
+      ENTRY=${ENTRY#./}
+      if [ -d "$ENTRY" ] && [ -d "/$ENTRY" ]; then
+        continue
+      fi
+      printf '%s\0' "$ENTRY"
+    done | tar --null --no-recursion -T - -cf - | tar -C / -xpf - --keep-directory-symlink
+  )
+}
+
+
 default_pre_build() {
   debug_msg "default_pre_build ($@)"
   verbose_msg "running \"default_pre_build\""
