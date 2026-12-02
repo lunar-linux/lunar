@@ -184,7 +184,7 @@ prepare_install() {
 #            - existing files are replaced, not rewritten in place, so
 #              libraries and programs in use keep working
 install_destdir() {
-  local DIR=$1 ENTRY
+  local DIR=$1
   debug_msg "install_destdir ($@)"
 
   if [ -z "$DIR" ] || [ ! -d "$DIR" ]; then
@@ -195,14 +195,30 @@ install_destdir() {
   (
     set -o pipefail
     cd "$DIR" &&
-    find . -mindepth 1 -print0 | while IFS= read -r -d '' ENTRY; do
-      ENTRY=${ENTRY#./}
-      if [ -d "$ENTRY" ] && [ -d "/$ENTRY" ]; then
-        continue
-      fi
-      printf '%s\0' "$ENTRY"
-    done | tar --null --no-recursion -T - -cf - | tar -C / -xpf - --keep-directory-symlink
+    find . -mindepth 1 ! -type l -print0 | install_destdir_entries |
+      tar --null --no-recursion -T - -cf - | tar -C / -xpf - --keep-directory-symlink &&
+    # Symlinks go apart: tar sets their mode with
+    # fchmodat(AT_SYMLINK_NOFOLLOW), which installwatch applies to the
+    # link target instead (0777, or ENOENT while the target is missing).
+    find . -mindepth 1 -type l -print0 | install_destdir_entries |
+      xargs -0r cp -a --parents --remove-destination -t /
   )
+}
+
+
+# function : install_destdir_entries
+# usage    : find ... -print0 | install_destdir_entries
+# purpose  : helper for install_destdir: pass on the NUL separated paths
+#            whose target on / isn't already a directory
+install_destdir_entries() {
+  local ENTRY
+  while IFS= read -r -d '' ENTRY; do
+    ENTRY=${ENTRY#./}
+    if [ -d "$ENTRY" ] && [ -d "/$ENTRY" ]; then
+      continue
+    fi
+    printf '%s\0' "$ENTRY"
+  done
 }
 
 
