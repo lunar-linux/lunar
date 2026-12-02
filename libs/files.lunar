@@ -146,7 +146,7 @@ cleanup_old_module_files() {
   verbose_msg "changed configs read from $tmp_changed_configs ($changed_configs)"
 
   if [ -s "$old_inst_log" -a -s "$new_inst_log" ]; then
-    comm -23 <(sed -r "$regex_pattern" $old_inst_log | sort -u) <(sed -r "$regex_pattern" $new_inst_log | sort -u) | \
+    comm -23 <(canonical_paths < $old_inst_log | sed -r "$regex_pattern" | sort -u) <(canonical_paths < $new_inst_log | sed -r "$regex_pattern" | sort -u) | \
       grep -v -f "$tmp_changed_configs" | \
       while read TARGET; do
         if [ -e "$TARGET" ] || [ -L "$TARGET" ]; then
