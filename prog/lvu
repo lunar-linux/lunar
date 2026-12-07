@@ -535,6 +535,34 @@ moonalyze() {
       fi
     }
 
+    optional_depends_requires() {
+      local FOLLOWER
+      debug_msg "optional_depends_requires ($@)"
+
+      for FOLLOWER in "$@"; do
+        NEVER_ASK=1 expand_alias DEP "$FOLLOWER"
+        add_if_missing_dep $DEP
+      done
+      if [ $# -lt 2 ]; then
+        add_broken_optional_dep "optional_depends_requires needs a leader and at least one follower"
+      fi
+    }
+
+    optional_depends_one_of() {
+      local i
+      debug_msg "optional_depends_one_of ($@)"
+      shift
+      local ARGS=("$@")
+
+      for ((i=0; i<${#ARGS[@]}; i+=3)); do
+        NEVER_ASK=1 expand_alias DEP "${ARGS[$i]#@}"
+        add_if_missing_dep $DEP
+      done
+      if [[ ${#ARGS[@]} -eq 0 || $(( ${#ARGS[@]} % 3 )) -ne 0 ]]; then
+        add_broken_optional_dep "optional_depends_one_of arguments not in module/on/off triplets"
+      fi
+    }
+
     debug_msg "run_depends ($@)"
     SECTION=$(find_section $1)
     SCRIPT_DIRECTORY=$MOONBASE/$SECTION/$1

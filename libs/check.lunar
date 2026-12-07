@@ -54,6 +54,57 @@ rework_module() {
 		echo "$MODULE:$DEP:on:required:$2:$3"
 	}
 
+	optional_depends_requires() {
+		local LEADER FOLLOWER STATUS
+		debug_msg "  optional_depends_requires ($@)"
+		NEVER_ASK=1 DEPS_ONLY= expand_alias LEADER "$1"
+		shift
+
+		if grep -q "^$MODULE:$LEADER:on:" "$DEPENDS_STATUS_BACKUP" ; then
+			STATUS=on
+		elif grep -q "^$MODULE:$LEADER:off:" "$DEPENDS_STATUS_BACKUP" ; then
+			STATUS=off
+		else
+			# leader undecided: leave followers open for the user to decide
+			return 0
+		fi
+		for FOLLOWER in "$@" ; do
+			NEVER_ASK=1 DEPS_ONLY= expand_alias FOLLOWER "$FOLLOWER"
+			if module_exiled $FOLLOWER ; then
+				echo "$MODULE:$FOLLOWER:off:optional::"
+			else
+				echo "$MODULE:$FOLLOWER:$STATUS:optional::"
+			fi
+		done
+	}
+
+	optional_depends_one_of() {
+		local DEP FOUND_ON="" i
+		debug_msg "  optional_depends_one_of ($@)"
+		shift
+		local ARGS=("$@")
+
+		# pass 1: find the member currently selected (strip the @ default marker)
+		for ((i=0; i<${#ARGS[@]}; i+=3)) ; do
+			NEVER_ASK=1 DEPS_ONLY= expand_alias DEP "${ARGS[$i]#@}"
+			if ! module_exiled $DEP && grep -q "^$MODULE:$DEP:on:" "$DEPENDS_STATUS_BACKUP" ; then
+				FOUND_ON="$DEP"
+				break
+			fi
+		done
+
+		# pass 2: emit one line per member
+		for ((i=0; i<${#ARGS[@]}; i+=3)) ; do
+			NEVER_ASK=1 DEPS_ONLY= expand_alias DEP "${ARGS[$i]#@}"
+			if [[ -n "$FOUND_ON" && "$DEP" == "$FOUND_ON" ]] ; then
+				echo "$MODULE:$DEP:on:optional:${ARGS[$((i+1))]}:${ARGS[$((i+2))]}"
+			elif [[ -n "$FOUND_ON" ]] || module_exiled $DEP || grep -q "^$MODULE:$DEP:off:" "$DEPENDS_STATUS_BACKUP" ; then
+				echo "$MODULE:$DEP:off:optional:${ARGS[$((i+1))]}:${ARGS[$((i+2))]}"
+			fi
+			# if we don't know the answer we leave it open for the user to decide
+		done
+	}
+
 	run_depends() {
 	debug_msg "  run_depends ($@)"
 	 (
