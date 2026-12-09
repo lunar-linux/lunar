@@ -129,6 +129,41 @@ dirnames() {
 }
 
 
+# function : merged_usr
+# usage    : if merged_usr; then ...
+# purpose  : true when /lib is a symlink to /usr/lib (merged /usr)
+merged_usr() {
+  [ -L /lib ] && [ "$(readlink -f /lib)" == "/usr/lib" ]
+}
+
+
+# function : canonical_paths
+# usage    : canonical_paths < filelist
+# purpose  : on merged /usr, rewrite paths that go through the /bin, /sbin
+#            and /lib* symlinks to the real path under /usr, so a file is
+#            always tracked under one name. Other systems are passed as is.
+canonical_paths() {
+  local LINK TARGET SED_ARGS
+  debug_msg "canonical_paths ($@)"
+
+  SED_ARGS=()
+  if merged_usr; then
+    for LINK in /bin /sbin /lib /lib32 /lib64 /usr/lib32 /usr/lib64; do
+      [ -L "$LINK" ] || continue
+      TARGET=$(readlink -f "$LINK")
+      [[ "$TARGET" == /usr/* ]] || continue
+      SED_ARGS+=(-e "s:^$LINK/:$TARGET/:")
+    done
+  fi
+
+  if [ ${#SED_ARGS[@]} -eq 0 ]; then
+    cat -
+  else
+    sed "${SED_ARGS[@]}"
+  fi
+}
+
+
 # function : exists
 # usage    : VARIABLE=`exists < dirlistfile`
 # purpose  : filter out the non-existent files in a list
