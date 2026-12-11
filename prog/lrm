@@ -301,6 +301,13 @@ else
     esac
   done
 
+  # warn only: removing modules is how users get out of trouble, so never
+  # block it. lin's own calls (--upgrade) and child processes skip this
+  if [[ "$UPGRADE" != "on" && -z "$LUNAR_VERSION_CHECKED" ]]; then
+    export LUNAR_VERSION_CHECKED=1
+    lunar_version_ok || lunar_version_warn
+  fi
+
   for MODULE in "${@#-}"; do
     if check_status "$MODULE"; then
       # assemble purge list if requested

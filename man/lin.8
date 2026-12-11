@@ -73,6 +73,17 @@ order matters or when a triggered rebuild must happen before the
 next module is installed. See
 .BR moonbase (5)
 for details on the CATALYST file format.
+.TP
+.B "\-\-ignore\-lunar\-version"
+Continue even when moonbase needs a newer lunar than the one installed.
+Moonbase states the oldest lunar it works with in the
+.I MIN_VERSION
+file of the lunar module. Without this option, lin stops (or, at a
+terminal, offers to update lunar first). Setting
+.B LUNAR_IGNORE_MIN_VERSION=on
+with
+.B lunar set
+has the same effect.
 .SH "FILES"
 All files can be edited by hand, but its easier to edit them with
 .B lunar.
