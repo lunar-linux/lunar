@@ -66,17 +66,6 @@ lrm_module() {
     update_plugin $MODULE remove
   fi
 
-  # init.d scripts stop before rm phase, but only if ! upgrading
-  if [ "$KEEPCONFIG" != "on" -a "$UPGRADE" != "on" ]; then
-    # pre-read these variables!
-    SERVICES=$(get_module_config "SERVICES")
-    XINETD=$(get_other_module_config "xinetd" "INITDSCRIPTS")
-    for INITDSCRIPT in $(get_module_config "INITDSCRIPTS"); do
-      verbose_msg "Stopping service $INITDSCRIPT"
-      (cd / && /etc/init.d/$INITDSCRIPT stop)
-    done
-  fi
-
   # grep -v the install logs over the protected stuff, this
   # yields the files that may be removed
 
@@ -134,11 +123,6 @@ lrm_module() {
           unset_local_config $(echo LUNAR_ALIAS_${ALIAS:1})
         fi
       done
-    fi
-    # restart xinetd after xinetd.confs have been removed by lrm...
-    if [ -n "$SERVICES" -a -n "$XINETD" ]; then
-      verbose_msg "restarting xinetd"
-      /etc/init.d/xinetd restart
     fi
   fi
 
