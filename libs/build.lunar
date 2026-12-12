@@ -372,7 +372,7 @@ default_perl_build() {
     perl Build install
   fi &&
   prepare_install &&
-  cp -rfv --preserve=mode,ownership --remove-destination "$_PLDESTDIR"/* /
+  install_destdir "$_PLDESTDIR"
 }
 
 default_python2_build() {
@@ -386,7 +386,7 @@ default_python2_build() {
     python2 setup.py build &&
     python2 setup.py install --root="$_PYDESTDIR" --single-version-externally-managed $OPTS &&
     prepare_install &&
-    cp -rfv --preserve=mode,ownership --remove-destination "$_PYDESTDIR"/* /
+    install_destdir "$_PYDESTDIR"
 }
 
 default_python3_build() {
@@ -400,7 +400,7 @@ default_python3_build() {
     python3 setup.py build &&
     python3 setup.py install --root="$_PYDESTDIR" --single-version-externally-managed $OPTS &&
     prepare_install &&
-    cp -rfv --preserve=mode,ownership --remove-destination "$_PYDESTDIR"/* /
+    install_destdir "$_PYDESTDIR"
 }
 
 default_gnu_build() {
