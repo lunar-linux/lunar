@@ -97,5 +97,114 @@ SOURCE_URL_FULL=$MOONBASE_URL/$SOURCE
   if [ "$OUTCOME" == "failed" ] ; then
     return 1
   fi
+
+  # the new moonbase may need a newer lunar than the one running
+  lunar_version_ok || lunar_version_warn
 )
+}
+
+
+# function : lunar_tools_version
+# usage    : lunar_tools_version
+# purpose  : print the version of the lunar code that is running. make install
+#            writes LUNAR_TOOLS_VERSION into $FUNCTIONS/version.lunar; older
+#            installs fall back to the version in the module status file
+lunar_tools_version() {
+  debug_msg "lunar_tools_version ($@)"
+  if [[ -n "$LUNAR_TOOLS_VERSION" ]]; then
+    echo "$LUNAR_TOOLS_VERSION"
+  else
+    installed_version ${LUNAR_MODULE:-lunar}
+  fi
+}
+
+
+# function : moonbase_min_lunar_version
+# usage    : moonbase_min_lunar_version
+# purpose  : print the oldest lunar version the installed moonbase works with,
+#            read from MIN_VERSION in the lunar module. Returns 1 when moonbase
+#            states no minimum or the file does not hold a plain number
+moonbase_min_lunar_version() {
+  local SECTION NEED
+  debug_msg "moonbase_min_lunar_version ($@)"
+  SECTION=$(find_section lunar) || return 1
+  [[ -r "$MOONBASE/$SECTION/lunar/MIN_VERSION" ]] || return 1
+  NEED=$(tr -d '[:space:]' < "$MOONBASE/$SECTION/lunar/MIN_VERSION")
+  [[ "$NEED" =~ ^[0-9]+$ ]] || return 1
+  echo "$NEED"
+}
+
+
+# function : lunar_version_ok
+# usage    : lunar_version_ok
+# purpose  : return 1 only when the running lunar is known to be older than
+#            what moonbase needs. A missing or unreadable version on either
+#            side returns 0: we can't tell, so we don't block.
+#            Sets LUNAR_VERSION_HAVE and LUNAR_VERSION_NEED for messages
+lunar_version_ok() {
+  debug_msg "lunar_version_ok ($@)"
+  LUNAR_VERSION_NEED=$(moonbase_min_lunar_version) || return 0
+  LUNAR_VERSION_HAVE=$(lunar_tools_version)
+  [[ "$LUNAR_VERSION_HAVE" =~ ^[0-9]+$ ]] || return 0
+  (( LUNAR_VERSION_HAVE >= LUNAR_VERSION_NEED ))
+}
+
+
+# function : lunar_version_warn
+# usage    : lunar_version_warn
+# purpose  : tell the user the running lunar is too old for this moonbase.
+#            Call after lunar_version_ok returned 1
+lunar_version_warn() {
+  debug_msg "lunar_version_warn ($@)"
+  error_message "${PROBLEM_COLOR}Warning:${DEFAULT_COLOR}${MESSAGE_COLOR} this moonbase needs" \
+                "${MODULE_COLOR}lunar $LUNAR_VERSION_NEED${DEFAULT_COLOR}${MESSAGE_COLOR} or newer," \
+                "but lunar $LUNAR_VERSION_HAVE is running.${DEFAULT_COLOR}"
+  error_message "${MESSAGE_COLOR}Run ${FILE_COLOR}lunar update${DEFAULT_COLOR}${MESSAGE_COLOR} to update lunar first.${DEFAULT_COLOR}"
+}
+
+
+# function : lunar_version_check
+# usage    : lunar_version_check MODULE [MODULE...]
+# purpose  : decide whether lin may go on with a moonbase that needs a newer
+#            lunar. Checks once per lin run: child lin processes inherit
+#            LUNAR_VERSION_CHECKED and skip it.
+#            Returns 0 to go on, 1 to stop, 2 when lunar was just updated and
+#            the caller must restart itself to load the new code
+lunar_version_check() {
+  local MODULE
+  debug_msg "lunar_version_check ($@)"
+
+  [[ -n "$LUNAR_VERSION_CHECKED" ]] && return 0
+  export LUNAR_VERSION_CHECKED=1
+
+  lunar_version_ok && return 0
+
+  # installing lunar is how the user gets out of this, so never block it
+  for MODULE in "$@"; do
+    [[ "$MODULE" == "${LUNAR_MODULE:-lunar}" ]] && return 0
+  done
+
+  lunar_version_warn
+
+  if [[ "${LUNAR_IGNORE_MIN_VERSION:-off}" == "on" ]]; then
+    error_message "${MESSAGE_COLOR}LUNAR_IGNORE_MIN_VERSION is on: continuing anyway.${DEFAULT_COLOR}"
+    return 0
+  fi
+
+  if module_held ${LUNAR_MODULE:-lunar}; then
+    error_message "${MESSAGE_COLOR}${MODULE_COLOR}${LUNAR_MODULE:-lunar}${DEFAULT_COLOR}${MESSAGE_COLOR} is held: continuing, but modules may fail to build or install.${DEFAULT_COLOR}"
+    return 0
+  fi
+
+  # only offer the update when someone is there to answer
+  if [[ -z "$SILENT" && -t 0 ]] &&
+     query "Update ${LUNAR_MODULE:-lunar} now, then continue ? " y; then
+    lin -c ${LUNAR_MODULE:-lunar} || return 1
+    return 2
+  fi
+
+  error_message "${MESSAGE_COLOR}Stopping. To continue with this lunar anyway, use" \
+                "${FILE_COLOR}lin --ignore-lunar-version${DEFAULT_COLOR}${MESSAGE_COLOR} or" \
+                "${FILE_COLOR}lunar set LUNAR_IGNORE_MIN_VERSION on${DEFAULT_COLOR}"
+  return 1
 }
