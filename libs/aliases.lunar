@@ -49,8 +49,17 @@ expand_alias() {
     fi
   fi
 
-  local TARGET TARGETS TARGETBYNUM N CHOICE
-  TARGETS=$(awk -F: -v mod=$_ea_mod '$1 == mod {print $2}' "$ALIASES")
+  local TARGET TARGETS N CHOICE
+  TARGETS=( $(awk -F: -v mod="$_ea_mod" '$1 == mod {print $2}' "$ALIASES") )
+
+  # an alias with no modules can't be resolved: say so and hand the alias
+  # back unexpanded, as NEVER_ASK does (satisfy_depends skips %names),
+  # never an empty name or a prompt without choices
+  if (( ${#TARGETS[@]} == 0 )) ; then
+    error_message "${PROBLEM_COLOR}! Error: ${MODULE_COLOR}$MODULE${DEFAULT_COLOR}${PROBLEM_COLOR} depends on ${QUERY_COLOR}${_ea_mod}${DEFAULT_COLOR}${PROBLEM_COLOR}, an alias with no modules in $ALIASES${DEFAULT_COLOR}"
+    eval "$_ea_var=\$_ea_mod"
+    return 1
+  fi
 
   # propose one and let the user pick it from a list:
   debug_msg "expand_alias: starting selection loop"
@@ -59,9 +68,8 @@ expand_alias() {
     error_message "${MESSAGE_COLOR}Please select a substitute ! Enter the number or the name of the module"
     error_message "Press [ENTER] to select choice #1 (the recommended choice).${DEFAULT_COLOR}"
     ((N=0))
-    for TARGET in $TARGETS ; do
+    for TARGET in "${TARGETS[@]}" ; do
       ((N++))
-      TARGETBYNUM[$N]=$TARGET
       if module_installed $TARGET ; then
         error_message "  ${QUERY_COLOR}$N${MESSAGE_COLOR} - ${DEFAULT_COLOR}${MODULE_COLOR}$TARGET${DEFAULT_COLOR} ${LRM_COLOR}(Installed)${DEFAULT_COLOR}"
       else
@@ -69,18 +77,26 @@ expand_alias() {
       fi
     done
     echo -n -e "${MESSAGE_COLOR}Choice> ${DEFAULT_COLOR}" >&2
+    CHOICE=
     read -t $PROMPT_DELAY CHOICE
-    # test directly first
-    if [[ " $TARGETS " =~ " $CHOICE " ]] ; then
-      verbose_msg "Stored alias mapping $_ea_mod -> $CHOICE"
-      set_local_config "LUNAR_ALIAS_${_ea_mod:1}" "$CHOICE"
-      eval "$_ea_var=\$CHOICE"
-      return
-    # then the number, resolving the default
-    elif [[ -n "${TARGETBYNUM[${CHOICE:=1}]}" ]] ; then
-      verbose_msg "Stored alias mapping $_ea_mod -> ${TARGETBYNUM[$CHOICE]}"
-      set_local_config "LUNAR_ALIAS_${_ea_mod:1}" "${TARGETBYNUM[$CHOICE]}"
-      eval "$_ea_var=\${TARGETBYNUM[\$CHOICE]}"
+    # a module name from the list, or its number (default: the first)
+    TARGET=
+    if [[ "${CHOICE:=1}" =~ ^[0-9]+$ ]] ; then
+      if (( 10#$CHOICE >= 1 && 10#$CHOICE <= ${#TARGETS[@]} )) ; then
+        TARGET=${TARGETS[10#$CHOICE - 1]}
+      fi
+    else
+      for N in "${TARGETS[@]}" ; do
+        if [[ "$CHOICE" == "$N" ]] ; then
+          TARGET=$N
+          break
+        fi
+      done
+    fi
+    if [[ -n "$TARGET" ]] ; then
+      verbose_msg "Stored alias mapping $_ea_mod -> $TARGET"
+      set_local_config "LUNAR_ALIAS_${_ea_mod:1}" "$TARGET"
+      eval "$_ea_var=\$TARGET"
       return
     fi
     error_message "${MESSAGE_COLOR}Sorry, I can't do anything with \"${DEFAULT_COLOR}${QUERY_COLOR}$CHOICE${DEFAULT_COLOR}${MESSAGE_COLOR}\", please try again${DEFAULT_COLOR}"
