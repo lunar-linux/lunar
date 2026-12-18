@@ -192,6 +192,19 @@ install_destdir() {
     return 1
   fi
 
+  # tar -p sets a symlink's mode with fchmodat(AT_SYMLINK_NOFOLLOW).
+  # installwatch before 0.9.5 dropped the flag and chmodded the link's
+  # target to 0777 instead (or failed while the target was missing)
+  if [[ "$LD_PRELOAD" == *installwatch* ]]; then
+    local IW_VERSION
+    IW_VERSION=$(installed_version installwatch)
+    if [ -n "$IW_VERSION" ] &&
+       [ "$(printf '%s\n' 0.9.5 "$IW_VERSION" | sort -V | head -n 1)" != 0.9.5 ]; then
+      message "${PROBLEM_COLOR}install_destdir: installwatch $IW_VERSION would make the targets of installed symlinks world-writable; run ${MODULE_COLOR}lin installwatch${DEFAULT_COLOR}${PROBLEM_COLOR} (0.9.5 or newer) first${DEFAULT_COLOR}"
+      return 1
+    fi
+  fi
+
   (
     set -o pipefail
     cd "$DIR" &&
