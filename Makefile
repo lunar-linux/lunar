@@ -80,6 +80,25 @@ install: .PHONY
 tag:
 	git tag v$(VERSION)
 
+# Bump VERSION by one, commit, tag and push the branch and the tag together.
+# Refuses to run unless on a clean master that matches origin/master, so the
+# release commit always lands on master and never only behind a tag.
+bump-version:
+	@set -e; \
+	branch=$$(git rev-parse --abbrev-ref HEAD); \
+	[ "$$branch" = master ] || { echo "bump-version: on '$$branch', not master" >&2; exit 1; }; \
+	git diff --quiet && git diff --cached --quiet || { echo "bump-version: uncommitted changes" >&2; exit 1; }; \
+	git fetch -q origin master; \
+	[ "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/master)" ] || { echo "bump-version: master differs from origin/master, pull or push first" >&2; exit 1; }; \
+	new=$$(( $(VERSION) + 1 )); \
+	git rev-parse -q --verify "refs/tags/v$$new" >/dev/null && { echo "bump-version: tag v$$new already exists" >&2; exit 1; }; \
+	sed -i.bak "s/^VERSION = $(VERSION)$$/VERSION = $$new/" Makefile && rm -f Makefile.bak; \
+	grep -q "^VERSION = $$new$$" Makefile || { echo "bump-version: could not update VERSION" >&2; exit 1; }; \
+	git commit -q -m "chore: bump version to $$new" Makefile || { git checkout -- Makefile; exit 1; }; \
+	git tag "v$$new"; \
+	git push --atomic origin master "v$$new"; \
+	echo "Released v$$new"
+
 dist:
 	git archive --format=tar --prefix="lunar-$(VERSION)/" v$(VERSION) | bzip2 > lunar-$(VERSION).tar.bz2
 
