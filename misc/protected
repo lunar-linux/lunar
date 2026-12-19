@@ -32,6 +32,8 @@
 ^\(/usr\)\?/bin/uname$
 ^/bin$
 ^/sbin$
+^/usr/sbin$
+^/usr/local/sbin$
 ^/lib$
 ^/boot/
 ^/boot/grub/menu.1st$
