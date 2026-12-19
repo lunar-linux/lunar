@@ -140,15 +140,16 @@ merged_usr() {
 # function : canonical_paths
 # usage    : canonical_paths < filelist
 # purpose  : on merged /usr, rewrite paths that go through the /bin, /sbin
-#            and /lib* symlinks to the real path under /usr, so a file is
-#            always tracked under one name. Other systems are passed as is.
+#            and /lib* symlinks (and /usr/sbin and /usr/local/sbin, when
+#            sbin is merged into bin) to the real path under /usr, so a file
+#            is always tracked under one name. Other systems are passed as is.
 canonical_paths() {
   local LINK TARGET SED_ARGS
   debug_msg "canonical_paths ($@)"
 
   SED_ARGS=()
   if merged_usr; then
-    for LINK in /bin /sbin /lib /lib32 /lib64 /usr/lib32 /usr/lib64; do
+    for LINK in /bin /sbin /lib /lib32 /lib64 /usr/lib32 /usr/lib64 /usr/sbin /usr/local/sbin; do
       [ -L "$LINK" ] || continue
       TARGET=$(readlink -f "$LINK")
       [[ "$TARGET" == /usr/* ]] || continue
