@@ -46,9 +46,11 @@ function lock_file() {
       if ln $TEMPFILE $LOCKFILE 2>/dev/null ; then
         rm -f $TEMPFILE
         return 0
-      # failed due to other lock?
+      # ln failed but nobody holds the lock: ln itself could not run
+      # (or a holder unlocked in between, which the caller retries)
       elif [ ! -f "$LOCKFILE" ]; then
-        return 1
+        rm -f $TEMPFILE 2>/dev/null
+        return 2
       fi
       # stale lock?
       STALE_PID=`< $LOCKFILE`
@@ -70,9 +72,30 @@ function lock_file() {
       return 1
    }
 
-   while ! file_lock $1; do
-      message "${MESSAGE_COLOR}Waiting to lock the file $1${DEFAULT_COLOR}"
-      sleep 1
+   local RC FAILS=0
+   while true; do
+      file_lock $1
+      RC=$?
+      [ $RC -eq 0 ] && break
+      # Several attempts in a row where ln failed and no lock exists means
+      # the lock cannot be created at all (for example a broken /bin/ln
+      # or a missing dynamic loader). Waiting would loop forever.
+      if [ $RC -eq 2 ]; then
+        FAILS=$((FAILS + 1))
+        if [ $FAILS -ge 5 ]; then
+          message "${PROBLEM_COLOR}Cannot create the lock file $1.lock" \
+                  "although no process holds it, giving up${DEFAULT_COLOR}"
+          return 1
+        fi
+      else
+        FAILS=0
+        message "${MESSAGE_COLOR}Waiting to lock the file $1${DEFAULT_COLOR}"
+      fi
+      if ! sleep 1; then
+        message "${PROBLEM_COLOR}sleep failed while waiting for the lock" \
+                "on $1, giving up${DEFAULT_COLOR}"
+        return 1
+      fi
    done
    # register lock for automatic cleanup on signal
    if type -t cleanup_register_lock &>/dev/null; then
