@@ -1123,6 +1123,7 @@ unedit_module() {
 }
 
 new_module() {
+  local ARCHIVE BASE EXT TOPDIR URL_FULL
   if [ -z "$1" ]; then
     echo "You have to give it a name - use \`lvu new $name\`"
     exit 1
@@ -1154,32 +1155,48 @@ new_module() {
   ENTERED=$(date +%Y%m%d)
   UPDATED=$(date +%Y%m%d)
 
-  SOURCE_URL="$(dirname $URL)/" # get url
-  SOURCE=$(basename $URL)       # get base
+  SOURCE_URL="$(dirname "$URL")/" # get url
+  ARCHIVE=$(basename "$URL")      # get base
 
-  if [ ! -f $SOURCE_CACHE/$SOURCE ]; then
-    if ! download_url $SOURCE_URL $SOURCE $SOURCE_CACHE; then
+  # split foo-1.2.tar.gz into foo-1.2 and .tar.gz
+  BASE=$(echo "$ARCHIVE" | sed -E 's/(\.tar)?\.(tar|gz|bz2|xz|lzma|Z|tgz|tbz2|txz|zip|7z)$//')
+  EXT=${ARCHIVE#"$BASE"}
+
+  # the version starts at the first number that isn't part of a name
+  VERSION=${BASE/"$MODULE"/}
+  if [[ $VERSION =~ (^|[-_])[vV]?([0-9].*)$ ]]; then
+    VERSION=${BASH_REMATCH[2]}
+  else
+    VERSION=${VERSION#[-_]}
+  fi
+
+  if [[ $BASE != *"$MODULE"* && $BASE =~ ^([vV]|release-)?[0-9] ]]; then
+    # v1.2.tar.gz, as GitHub names its archives: store it under the module's name
+    SOURCE=$MODULE-$VERSION$EXT
+    URL_FULL=$SOURCE_URL${ARCHIVE/"$VERSION"/\$VERSION}
+  else
+    SOURCE=$ARCHIVE
+  fi
+
+  if [ ! -f "$SOURCE_CACHE/$SOURCE" ]; then
+    if ! download_url "$URL" "$SOURCE" "$SOURCE_CACHE"; then
       echo "Unable to download $URL"
       exit 1
     fi
   fi
 
-  SHA1=$(sha1sum $SOURCE_CACHE/$SOURCE | cut -c1-40)
+  SHA256=$(sha256sum "$SOURCE_CACHE/$SOURCE" | cut -d " " -f 1)
 
-  VERSION=$(echo $SOURCE | sed "s/$MODULE//")
-  VERSION=$(echo $VERSION | sed 's/^[-]//;s/^_//')
-  VERSION=${VERSION/^_/}
-  VERSION=${VERSION/.tar/}
-  VERSION=${VERSION/.tgz/}
-  VERSION=${VERSION/.bz2/}
-  VERSION=${VERSION/.gz/}
-  VERSION=${VERSION/.xz/}
-  VERSION=${VERSION/.zip/}
-  VERSION=${VERSION/.7z/}
-  VERSION=${VERSION/.lzma/}
+  # the folder everything unpacks into, or empty if there's more than one
+  case $SOURCE in
+    *.zip) TOPDIR=$(unzip -Z1 "$SOURCE_CACHE/$SOURCE" 2>/dev/null) ;;
+    *) TOPDIR=$(tar tf "$SOURCE_CACHE/$SOURCE" 2>/dev/null) ;;
+  esac
+  TOPDIR=$(echo "$TOPDIR" | sed 's:^\./::' | grep . | cut -d / -f 1 | sort -u)
+  [ $(echo "$TOPDIR" | wc -l) == 1 ] || TOPDIR=
 
-  SOURCE=$(echo $SOURCE | sed "s/$MODULE/\${MODULE}/")
-  SOURCE=$(echo $SOURCE | sed "s/$VERSION/\${VERSION}/")
+  SOURCE=${SOURCE/"$MODULE"/\${MODULE\}}
+  SOURCE=${SOURCE/"$VERSION"/\${VERSION\}}
 
   if ! mkdir $MOONBASE/zlocal/$1; then
     message "Unable to create module folder in zlocal section"
@@ -1190,18 +1207,25 @@ new_module() {
           MODULE=$MODULE
          VERSION=$VERSION
           SOURCE=$SOURCE
-      SOURCE_URL=$SOURCE_URL
 EOFDETA
-    if [ "$(tar tf $SOURCE_CACHE/$(basename $URL) | head -n 1)" != "$MODULE-$VERSION/" ]; then
-      echo "SOURCE_DIRECTORY=\$BUILD_DIRECTORY/\$MODULE-\$VERSION"
+    if [ -n "$URL_FULL" ]; then
+      echo " SOURCE_URL_FULL=$URL_FULL"
+    else
+      echo "      SOURCE_URL=$SOURCE_URL"
+    fi
+    echo "      SOURCE_VFY=sha256:$SHA256"
+    if [ -n "$TOPDIR" -a "$TOPDIR" != "$MODULE-$VERSION" ]; then
+      TOPDIR=${TOPDIR/"$MODULE"/\${MODULE\}}
+      TOPDIR=${TOPDIR/"$VERSION"/\${VERSION\}}
+      echo "SOURCE_DIRECTORY=\$BUILD_DIRECTORY/$TOPDIR"
     fi
     cat <<EOFDETB
-      SOURCE_VFY=sha1:$SHA1
         WEB_SITE="$WEB_SITE"
          ENTERED=$ENTERED
          UPDATED=$UPDATED
            SHORT="$SHORT"
-cat <<EOF
+
+cat << EOF
 EOFDETB
     cat "$LONG" | fmt -72
     echo "EOF"
