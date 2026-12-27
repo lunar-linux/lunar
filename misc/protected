@@ -85,7 +85,7 @@
 ^/etc/snort$
 ^/etc/snort.conf$
 ^/etc/squid/
-^/etc/ssh/
+^/etc/ssh/ssh_host_
 ^/etc/ssl/
 ^/etc/ssl/certs/
 ^/etc/sudoers$
