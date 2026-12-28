@@ -1,0 +1,105 @@
+#!/bin/bash
+#                                                          #
+# This code is written for Lunar Linux, see                #
+# http://lunar-linux.org                                   #
+#                                                          #
+############################################################
+#                                                          #
+# $FUNCTIONS/toolchain.lunar                               #
+# rebuild the toolchain in the right order                 #
+#                                                          #
+# $TOOLCHAIN_LIST holds the full build order, one module   #
+# per line. A module may be listed more than once: the     #
+# modules depend on each other, so they are built twice.   #
+# A rebuild starts at the first entry of the module that   #
+# changed and runs to the end of the list.                 #
+#                                                          #
+############################################################
+#                                                          #
+# Copyright Stefan Wold 2026 under GPLv2                   #
+#                                                          #
+############################################################
+
+
+# function : toolchain_modules
+# usage    : toolchain_modules
+# purpose  : list the installed toolchain modules in build order, without
+#            held modules since lin skips those
+toolchain_modules() {
+  local M
+  debug_msg "toolchain_modules ($@)"
+  # an edited /etc/lunar/config may predate TOOLCHAIN_LIST
+  for M in $(grep -v '^#' "${TOOLCHAIN_LIST:-/var/lib/lunar/toolchain}" 2> /dev/null) ; do
+    if module_installed $M && ! module_held $M ; then
+      echo $M
+    fi
+  done
+}
+
+
+# function : toolchain_chain
+# usage    : toolchain_chain <module> [<module> ...]
+# purpose  : list the modules to build, in order, when the given modules
+#            change. Starts at whichever of them comes first in the build
+#            order. Returns 1 if none of them is a toolchain module.
+toolchain_chain() {
+  local M FOUND
+  debug_msg "toolchain_chain ($@)"
+  for M in $(toolchain_modules) ; do
+    if [ -z "$FOUND" ] && printf '%s\n' "$@" | grep -qxF -- "$M" ; then
+      FOUND=1
+    fi
+    if [ -n "$FOUND" ] ; then
+      echo $M
+    fi
+  done
+  [ -n "$FOUND" ]
+}
+
+
+# function : build_toolchain
+# usage    : build_toolchain <module> [<module> ...]
+# purpose  : compile the modules one at a time in the given order. Stops at
+#            the first failure, since the next module would be built with a
+#            broken toolchain.
+build_toolchain() {
+  local M COUNT
+  debug_msg "build_toolchain ($@)"
+  COUNT=0
+  for M in "$@" ; do
+    (( ++COUNT ))
+    message "${MESSAGE_COLOR}Toolchain rebuild ${COUNT}/$#:${DEFAULT_COLOR} ${MODULE_COLOR}${M}${DEFAULT_COLOR}"
+    if ! lin -c $M ; then
+      error_message "${PROBLEM_COLOR}Toolchain rebuild stopped:${DEFAULT_COLOR} ${MODULE_COLOR}${M}${DEFAULT_COLOR}${MESSAGE_COLOR} failed at step ${COUNT} of $#${DEFAULT_COLOR}"
+      return 1
+    fi
+  done
+}
+
+
+# function : rebuild_toolchain
+# usage    : rebuild_toolchain [module]
+# purpose  : rebuild the toolchain, starting at [module] or at the beginning
+rebuild_toolchain() {
+  local IFS CHAIN
+  debug_msg "rebuild_toolchain ($@)"
+
+  export IFS="$STANDARD_IFS"
+
+  if [ $# -gt 1 ] ; then
+    error_message "${PROBLEM_COLOR}Error:${DEFAULT_COLOR}${MESSAGE_COLOR} lunar toolchain takes at most one module${DEFAULT_COLOR}"
+    return 1
+  fi
+
+  if ! CHAIN=$(toolchain_chain ${1:-$(toolchain_modules)}) ; then
+    if [ -n "$1" ] ; then
+      error_message "${MODULE_COLOR}$1${DEFAULT_COLOR}${PROBLEM_COLOR} is not a toolchain module, is not installed or is held${DEFAULT_COLOR}"
+    else
+      error_message "${PROBLEM_COLOR}No toolchain modules are installed, or all are held${DEFAULT_COLOR}"
+    fi
+    return 1
+  fi
+
+  message "${MESSAGE_COLOR}Rebuilding the toolchain in this order:${DEFAULT_COLOR}" $CHAIN
+  build_toolchain $CHAIN
+}

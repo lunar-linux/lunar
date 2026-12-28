@@ -61,6 +61,7 @@ install: .PHONY
 	install -m0644 misc/protected $(DESTDIR)/var/lib/lunar/
 	install -m0644 misc/solo $(DESTDIR)/var/lib/lunar/
 	install -m0644 misc/sustained $(DESTDIR)/var/lib/lunar/
+	install -m0644 misc/toolchain $(DESTDIR)/var/lib/lunar/
 	install -m0755 misc/unset.sh $(DESTDIR)/var/lib/lunar/
 	install -d $(DESTDIR)/var/log/lunar/compile
 	install -d $(DESTDIR)/var/log/lunar/install

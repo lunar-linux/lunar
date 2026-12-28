@@ -47,6 +47,7 @@ prune                  Removes old sources and install/compile logs
 renew                  Checks ver. against moonbase & recompiles if necessary
 update                 Fetches latest moonbase and then does a "renew"
 rebuild                Recompiles all installed modules
+toolchain  [module]    Recompiles the toolchain in order, starting at module
 optimize               Shortcut to the optimization menu
 fix                    Check and fix all modules and internal state of lunar
 nofix                  Check but do not fix modules and internal state
@@ -862,6 +863,7 @@ else
     renew) renew ;;
     update) update ;;
     rebuild) rebuild ;;
+    toolchain) shift && rebuild_toolchain $@ ;;
     optimize) optimize_menu ;;
     set) shift && setvar $@ ;;
     unset) shift && unsetvar $@ ;;

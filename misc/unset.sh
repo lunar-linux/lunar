@@ -88,6 +88,7 @@ unset SUSTAIN
 unset SUSTAINED
 unset SYM_CHECK
 unset SYMLINK_COLOR
+unset TOOLCHAIN_LIST
 unset TRACKED
 unset UNIQID
 unset USE_CACHE
