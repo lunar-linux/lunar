@@ -1231,6 +1231,11 @@ EOFDETB
     echo "EOF"
   ) >$MOONBASE/zlocal/$1/DETAILS
 
+  # tidy up what can be fixed automatically, and show what's left
+  if type -P llint >/dev/null; then
+    llint --fix --path "$MOONBASE/zlocal/$1"
+  fi
+
   message "Module \"$1\" created best-effort. You might have to \`lvu edit $1\" to make it work"
   message "Don't forget to create a DEPENDS file! (hint: use \`lvu links $1\`)"
   message "Don't forget to \`lvu submit $1\` if you think this module is useful to others!"
