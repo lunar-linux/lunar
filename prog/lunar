@@ -491,7 +491,7 @@ feature_menu() {
   R_HELP="Prompt to view reports?"
   S_HELP="Play audio with prompts?"
   T_HELP="Disallow lrm of modules that would cause terrible malfunctions?"
-  TP_HELP="Ask to rebuild the full toolchain when one of its modules is updated?"
+  TP_HELP="Ask to rebuild the full toolchain on major gcc, glibc or binutils updates?"
   U_HELP="Automatically remove old sources and install caches upon lunar update?"
   V_HELP="View compilation as it happens? Deselect VOYEUR_progress"
   VP_HELP="Display progressbar during compilation? Deselect VOYEUR"

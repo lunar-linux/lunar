@@ -35,7 +35,7 @@ but not installed.
 .PP
 .I renew
 .IP
-Update all packages without fetching a fresh moonbase first. Does not run prune or autofix. If a toolchain module is out of date, asks whether to rebuild the whole toolchain before the other packages; the default is no, which updates only the modules that are out of date. Set TOOLCHAIN_PROMPT=off in /etc/lunar/local/config, or in the feature menu, to never ask.
+Update all packages without fetching a fresh moonbase first. Does not run prune or autofix. If there is a new major version of gcc, or a new release of glibc or binutils, asks whether to rebuild the whole toolchain before the other packages; the default is no, which updates only the modules that are out of date. Set TOOLCHAIN_PROMPT=off in /etc/lunar/local/config, or in the feature menu, to never ask.
 .PP
 .I update
 .IP

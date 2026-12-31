@@ -57,6 +57,31 @@ toolchain_chain() {
 }
 
 
+# function : toolchain_major_update
+# usage    : toolchain_major_update <module> [<module> ...]
+# purpose  : check if updating the given modules is a reason to rebuild the
+#            whole toolchain: a new gcc major version (16 -> 17) or a new
+#            glibc or binutils release (2.44 -> 2.45). Smaller updates, and
+#            kernel-headers, don't need the other modules to be rebuilt.
+toolchain_major_update() {
+  local M FIELDS OLD NEW
+  debug_msg "toolchain_major_update ($@)"
+  for M in "$@" ; do
+    case $M in
+      gcc) FIELDS=1 ;;
+      glibc|binutils) FIELDS=1,2 ;;
+      *) continue ;;
+    esac
+    OLD=$(installed_version $M | cut -d. -f$FIELDS)
+    NEW=$(module_version $M | cut -d. -f$FIELDS)
+    if [ -n "$OLD" ] && [ -n "$NEW" ] && [ "$OLD" != "$NEW" ] ; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+
 # function : build_toolchain
 # usage    : build_toolchain <module> [<module> ...]
 # purpose  : compile the modules one at a time in the given order. Stops at
