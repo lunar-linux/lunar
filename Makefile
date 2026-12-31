@@ -31,6 +31,9 @@ install: .PHONY
 	for F in $(core_LIBS) ; do \
 	  install -m0644 $$F $(DESTDIR)/var/lib/lunar/functions/ ; \
 	done
+	printf '# written by make install, do not edit\nLUNAR_TOOLS_VERSION=%s\n' '$(VERSION)' \
+	  > $(DESTDIR)/var/lib/lunar/functions/version.lunar
+	chmod 0644 $(DESTDIR)/var/lib/lunar/functions/version.lunar
 	install -d $(DESTDIR)/var/lib/lunar/plugins
 	for F in $(plug_LIBS) ; do \
 	  install -m0644 $$F $(DESTDIR)/var/lib/lunar/plugins/ ; \

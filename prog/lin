@@ -57,6 +57,7 @@ Optional Parameters:
                                 not in moonbase
        --catalyst-immediate     Fire CATALYST triggers after each module
                                 instead of after all modules complete
+       --ignore-lunar-version   Continue even if moonbase needs a newer lunar
 -4  | --ipv4                    Download sources using ipv4
 -6  | --ipv6                    Download sources using ipv6
 EOF
@@ -96,6 +97,17 @@ main() {
     message "${MESSAGE_COLOR}Nothing to do!${DEFAULT_COLOR}"
     return
   fi
+
+  # does this moonbase need a newer lunar? Only the outermost lin asks
+  lunar_version_check $MODULES
+  case $? in
+    0) ;;
+    2) # lunar was updated: restart with the new code and the same arguments.
+       # Drop our catalyst temp file first, the new process makes its own
+       cleanup_catalyst_visited
+       exec lin "${LIN_ARGS[@]}" ;;
+    *) exit 1 ;;
+  esac
 
   # different approaches for multiple modules (start up downloads first)
   # and single modules (plain install)
@@ -295,7 +307,10 @@ main() {
 . /etc/lunar/config
 . $BOOTSTRAP
 
-GETOPT_ARGS=$(getopt -q -n lin -o "cdgf:hprRsvV:w:46" -l "compile,debug,deps,download,from:,help,opts:,probe,reconfigure,resurrect,silent,verbose,Version:,want:,ipv4,ipv6,catalyst-immediate" -- "$@")
+# kept so lin can restart itself after updating lunar
+LIN_ARGS=("$@")
+
+GETOPT_ARGS=$(getopt -q -n lin -o "cdgf:hprRsvV:w:46" -l "compile,debug,deps,download,from:,help,opts:,probe,reconfigure,resurrect,silent,verbose,Version:,want:,ipv4,ipv6,catalyst-immediate,ignore-lunar-version" -- "$@")
 
 lunar_setup_signals
 
@@ -375,6 +390,10 @@ else
         ;;
       --catalyst-immediate)
         export CATALYST_IMMEDIATE=1
+        shift
+        ;;
+      --ignore-lunar-version)
+        export LUNAR_IGNORE_MIN_VERSION=on
         shift
         ;;
       --)
