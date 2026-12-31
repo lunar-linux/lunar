@@ -26,31 +26,29 @@
 #                                                          #
 ############################################################
 
+# usage: help [exit code]
 help() {
-
   cat <<EOF
+Usage: lget [options] module...
+       lget --all
 
-Lget downloads single or multiple module source files.
+Download the sources of modules.
 
-Example : lget  nano hdparm sudo
-Usage   : lget  [parameters] [modules]
+Options:
+  -a, --all               Download the sources of every module in moonbase
+  -f, --from directory    Save to this directory instead
+  -u, --url URL           Download from this URL
+  -w, --want version      Try another version than the one in moonbase
+  -4, --ipv4              Download over IPv4
+  -6, --ipv6              Download over IPv6
+  -d, --debug             Show debug messages
+  -v, --verbose           Show more messages
+  -h, --help              Show this help
 
-Optional Parameters:
-
-   -a | --all                   Download all sources available in moonbase
-   -d | --debug                 Enables debug messages
-   -f | --from  directory       Specify an alternate for $SOURCE_CACHE
-   -h | --help                  Displays this help text
-   -u | --url     URL           Specify an alternate download URL
-   -v | --verbose               Increases the level of message output
-   -w | --want version          Try to download a different version that is
-                                not in moonbase
-   -4 | --ipv4                  Download sources using ipv4
-   -6 | --ipv6                  Download sources using ipv6
+See lget(8) for details.
 EOF
 
-  exit 1
-
+  exit ${1:-1}
 }
 
 main() {
@@ -93,10 +91,6 @@ if [ -z "$?" ]; then
 else
   eval set -- $GETOPT_ARGS
 
-  root_check
-  enviro_check
-  set_priority
-  lunar_setup_signals
   while true; do
     case "$1" in
       -a | --all)
@@ -113,8 +107,7 @@ else
         shift 2
         ;;
       -h | --help)
-        help
-        exit 1
+        help 0
         ;;
       -u | --url)
         export BASE_URL="$2"
@@ -146,6 +139,12 @@ else
         ;;
     esac
   done
+
+  # after the options, so that --help works for every user
+  root_check
+  enviro_check
+  set_priority
+  lunar_setup_signals
 
   if [ -n "$LGET_ALL" -o -n "$1" ]; then
     main $@

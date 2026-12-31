@@ -35,18 +35,18 @@ files.
 .B "-d, --debug"
 enables debug messages, very useful when emailing a bug report
 .TP
-.B "-D, --downgrade"
-downgrade is an option for removing the selected module and restoring
-a previously installed version
+.B "-D, --downgrade" module version
+removes the installed version of the module and restores the given version from
+/var/cache/lunar. Without a version, lists the versions that are available
 .TP
 .B "-h, --help"
-outputs short help
+shows a short help text. Works without root privileges
 .TP
 .B "-k, --keepconfig"
 remove module(s) but keep dependencies and config info
 .TP
 .B "-n, --nosustain"
-emoves module(s) even if they are sustained
+removes module(s) even if they are sustained
 .TP
 .B "-u, --upgrade"
 perform an upgrade-removal. This skips running of pre/post-removal scripts
@@ -56,7 +56,7 @@ and implies -n and -k
 increases the level of message output
 .TP
 .B "-p, --purge"
-remove all modules that require "module" through dependencies
+also removes all modules that depend on the module(s), except held ones
 .SH "FILES"
 .TP
 .I /var/lib/lunar/excluded
@@ -112,7 +112,9 @@ when specifying a package. To get complete listing of installed software
 packages and versions type
 .B lvu installed
 .SH "NOTES"
-Downgrade will only rollback to versions that were previously installed.
+Downgrade will only rollback to versions that are still in /var/cache/lunar.
+.B lunar prune
+removes these.
 It will not download older versions from the Internet.
 .SH "AUTHOR"
 Kyle Sallee

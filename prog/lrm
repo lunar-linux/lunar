@@ -18,30 +18,28 @@
 #                                                          #
 ############################################################
 
+# usage: help [exit code]
 help() {
-  cat <<END
-usage: lrm [options] [module ...]
-   -d | --debug         Enables debug messages
-   -D | --downgrade [module] [version] downgrades a module
-   -h | --help          Displays this help text
-   -k | --keepconfig    remove module(s) but keep dependencies and config
-   -n | --nosustain     removes module(s) even if they are sustained
-   -u | --upgrade       remove the module but do not run scripts etc.
-   -v | --verbose       Increases the level of message output
-   -p | --purge         Delete all modules that depend on the module(s)
-                          being removed as well
+  cat <<EOF
+Usage: lrm [options] module...
+       lrm --downgrade module version
 
-lrm is a script for removing installed modules.
-   If invoked without options, lrm will remove all installed files
-belonging to the module(s) and remove the module(s) from the list
-of installed modules.
-   Downgrading a module means removing the current installed version
-of the module and installing a specific version; given that the
-specific version is already in $INSTALL_CACHE/.
-   Some modules (such as bash and gcc)  are marked "non-removable" by the
-system. In order to remove "sustained" modules, use the nosustain option.
-END
-  exit 1
+Remove installed modules.
+
+Options:
+  -k, --keepconfig        Keep the modules' configuration and dependencies
+  -n, --nosustain         Allow removing essential modules, such as glibc
+  -p, --purge             Also remove modules that depend on them, except held
+  -u, --upgrade           Remove without running scripts (used by lin)
+  -D, --downgrade         Replace a module with an older cached version
+  -d, --debug             Show debug messages
+  -v, --verbose           Show more messages
+  -h, --help              Show this help
+
+See lrm(8) for details.
+EOF
+
+  exit ${1:-1}
 }
 
 lrm_module() {
@@ -222,6 +220,13 @@ downgrade() {
   exit
 }
 
+startup() {
+  root_check
+  enviro_check
+  set_priority
+  lunar_setup_signals
+}
+
 . /etc/lunar/config
 . $BOOTSTRAP
 
@@ -232,11 +237,6 @@ if [ -z "$?" ]; then
   exit
 else
   eval set -- $GETOPT_ARGS
-
-  root_check
-  enviro_check
-  set_priority
-  lunar_setup_signals
 
   while true; do
     case "$1" in
@@ -249,11 +249,12 @@ else
         export DOWNGRADE="on"
         export MODULE="$2"
         shift 3
+        startup
         downgrade "${@#-}"
         exit
         break
         ;;
-      -h | --help) help ;;
+      -h | --help) help 0 ;;
       -k | --keepconfig)
         export KEEPCONFIG="on"
         shift
@@ -284,6 +285,9 @@ else
         ;;
     esac
   done
+
+  # after the options, so that --help works for every user
+  startup
 
   # warn only: removing modules is how users get out of trouble, so never
   # block it. lin's own calls (--upgrade) and child processes skip this
