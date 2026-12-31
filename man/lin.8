@@ -53,7 +53,7 @@ Add arbitrary options to the configure stage of the module. The options are save
 Installs a module from its cached build in /var/cache/lunar instead of compiling it.
 .TP
 .B "\-w, \-\-want (version number)"
-Try to install a different version than the current one in moonbase. Integrity checking is turned off. Success not guaranteed.
+Try to install a different version than the current one in moonbase. Integrity checking is turned off. Success not guaranteed. Takes exactly one module. Dependencies and other modules that are installed along with it get their normal version, with integrity checking.
 .TP
 .B "\-s, \-\-silent"
 Shows fewer messages, and answers all questions with their default.

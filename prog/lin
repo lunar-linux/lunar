@@ -43,7 +43,8 @@ Build:
   -R, --resurrect         Install from the cached build
   -p, --probe             Skip modules that are already up to date
   -r, --reconfigure       Ask all configuration and dependency questions again
-  -w, --want version      Try another version (turns off integrity checks)
+  -w, --want version      Try another version of one module, without integrity
+                          checks
       --opts 'options'    Add configure options, saved for future builds
       --deps              Only configure and resolve dependencies
       --catalyst-immediate
@@ -378,6 +379,7 @@ else
         ;;
       -w | --want)
         export WANT_VERSION=$2
+        unset WANT_MODULE
         shift 2
         ;;
       -4 | --ipv4)
@@ -411,6 +413,8 @@ else
   root_check
   enviro_check
   set_priority
+
+  set_wanted_module "$@" || exit 1
 
   # CATALYST: load trigger cache and initialize loop protection
   load_catalyst_cache

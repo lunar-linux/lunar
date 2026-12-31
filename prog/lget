@@ -38,7 +38,7 @@ Options:
   -a, --all               Download the sources of every module in moonbase
   -f, --from directory    Save to this directory instead
   -u, --url URL           Download from this URL
-  -w, --want version      Try another version than the one in moonbase
+  -w, --want version      Try another version of one module
   -4, --ipv4              Download over IPv4
   -6, --ipv6              Download over IPv6
   -d, --debug             Show debug messages
@@ -119,6 +119,7 @@ else
         ;;
       -w | --want)
         export WANT_VERSION=$2
+        unset WANT_MODULE
         shift 2
         ;;
       -4 | --ipv4)
@@ -145,6 +146,8 @@ else
   enviro_check
   set_priority
   lunar_setup_signals
+
+  set_wanted_module "$@" || exit 1
 
   if [ -n "$LGET_ALL" -o -n "$1" ]; then
     main $@
