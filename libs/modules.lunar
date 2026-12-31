@@ -841,7 +841,7 @@ list_expired_modules() {
 # usage    : update_modules
 # purpose  : update all installed modules that need to be updated
 update_modules() {
-  local IFS LIST QUEUE MODULE
+  local IFS LIST QUEUE MODULE CHAIN
   debug_msg "update_modules ($@)"
 
   export IFS="$STANDARD_IFS"
@@ -883,15 +883,36 @@ update_modules() {
   done
 
   unset MODULE
-  if query "Do you wish to edit the update queue ? " n ; then
+  if [ "${TOOLCHAIN_PROMPT:-on}" == "on" ] && toolchain_major_update $QUEUE && CHAIN=$(toolchain_chain $QUEUE) ; then
+    message
+    message "${MESSAGE_COLOR}A full rebuild is recommended after a major toolchain update. It runs first, then"
+    message "the other modules are updated. Build order:${DEFAULT_COLOR}"
+    message $CHAIN
+    if query "Do you wish to rebuild the full toolchain ? " n ; then
+      # the chain builds these, so take them out of the regular queue
+      QUEUE=$(grep -vxF "$CHAIN" $TMP_QUEUE)
+      printf '%s' "$QUEUE" > $TMP_QUEUE
+    else
+      CHAIN=
+    fi
+  fi
+
+  if [ -s "$TMP_QUEUE" ] && query "Do you wish to edit the update queue ? " n ; then
     edit_file $TMP_QUEUE
   fi
   QUEUE=$(cat "$TMP_QUEUE")
   temp_destroy $TMP_QUEUE
 
+  if [ -n "$CHAIN" ] && ! build_toolchain $CHAIN ; then
+    if [ -n "$QUEUE" ] ; then
+      error_message "${MESSAGE_COLOR}The other modules were not updated${DEFAULT_COLOR}"
+    fi
+    return 1
+  fi
+
   if [ -n "$QUEUE" ] ; then
     lin -c $QUEUE
-  else
+  elif [ -z "$CHAIN" ] ; then
     verbose_msg "Nothing to update!"
     return 255
   fi

@@ -6,7 +6,7 @@ lunar \- menu\-driven software package management utility
 -d|--debug|-h|--help|-v|--verbose
 .PP
 .B lunar
-[prune|renew|update|rebuild|optimize|fix|nofix|fixdepends|resurrect|install|remove|hold|unhold|exile|unexile|enforce|unenforce]
+[prune|renew|update|rebuild|toolchain|optimize|fix|nofix|fixdepends|resurrect|install|remove|hold|unhold|exile|unexile|enforce|unenforce]
 .SH "COPYRIGHT"
 .if n lunar(8) is Copyright (C) 2002-2003 Terry Chan with portions copyrighted by previous authors 2001\-2002
 .if t lunar(8) is Copyright \(co 2002-2003 Terry Chan with portions copyrighted by previous authors 2001\-2002
@@ -35,7 +35,7 @@ but not installed.
 .PP
 .I renew
 .IP
-Update all packages without fetching a fresh moonbase first. Does not run prune or autofix.
+Update all packages without fetching a fresh moonbase first. Does not run prune or autofix. If there is a new major version of gcc, or a new release of glibc or binutils, asks whether to rebuild the whole toolchain before the other packages; the default is no, which updates only the modules that are out of date. Set TOOLCHAIN_PROMPT=off in /etc/lunar/local/config, or in the feature menu, to never ask.
 .PP
 .I update
 .IP
@@ -44,6 +44,14 @@ Fetches a new moonbase, updates all packages and runs (optionally) a prune and a
 .I rebuild
 .IP
 automatically rebuilds all installed software packages. This option is non\-interactive and does not start up the menu\-driven interface. It is suitable for use in cron jobs and is useful for rebuilding distributed binaries from source.
+.PP
+.I toolchain [module]
+.IP
+Recompiles the toolchain in the order listed in
+.IR /var/lib/lunar/toolchain ,
+starting at the first entry for
+.I module
+and running to the end of the list. Without a module the whole list is built. Stops at the first module that fails.
 .PP
 .I optimize
 .IP

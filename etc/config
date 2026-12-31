@@ -26,6 +26,7 @@ export        DIALOGRC=/etc/lunar/dialogrc
              FUNCTIONS=/var/lib/lunar/functions
                  MENUS=/var/lib/lunar/menu
              SUSTAINED=/var/lib/lunar/sustained
+        TOOLCHAIN_LIST=/var/lib/lunar/toolchain
             PLUGIN_DIR=/var/lib/lunar/plugins
 
        SOUND_DIRECTORY=/var/lib/lunar/sound
@@ -71,6 +72,7 @@ export        DIALOGRC=/etc/lunar/dialogrc
                 ADMIN=${ADMIN:-root}
                 SOUND=${SOUND:-off}
               SUSTAIN=${SUSTAIN:-on}
+     TOOLCHAIN_PROMPT=${TOOLCHAIN_PROMPT:-on}
          VIEW_REPORTS=${VIEW_REPORTS:-off}
                VOYEUR=${VOYEUR:-on}
               GARBAGE=${GARBAGE:-on}

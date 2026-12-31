@@ -47,6 +47,7 @@ prune                  Removes old sources and install/compile logs
 renew                  Checks ver. against moonbase & recompiles if necessary
 update                 Fetches latest moonbase and then does a "renew"
 rebuild                Recompiles all installed modules
+toolchain  [module]    Recompiles the toolchain in order, starting at module
 optimize               Shortcut to the optimization menu
 fix                    Check and fix all modules and internal state of lunar
 nofix                  Check but do not fix modules and internal state
@@ -60,8 +61,8 @@ hold       module(s)   Place a hold on a checklist of modules
 unhold     module(s)   Remove a hold on a checklist of modules
 exile      module(s)   Remove a module a/o prevent it from being resurrected
 unexile    module(s)   Allows a module to be compiled|resurrected again
-enforce    module(s)   Enforce optinal selection on a list of modules
-unenforce  module(s)   Remove enforce  on a list of modules
+enforce    module(s)   Enforce optional selection on a list of modules
+unenforce  module(s)   Remove enforce on a list of modules
 EOF
   exit 1
 }
@@ -490,6 +491,7 @@ feature_menu() {
   R_HELP="Prompt to view reports?"
   S_HELP="Play audio with prompts?"
   T_HELP="Disallow lrm of modules that would cause terrible malfunctions?"
+  TP_HELP="Ask to rebuild the full toolchain on major gcc, glibc or binutils updates?"
   U_HELP="Automatically remove old sources and install caches upon lunar update?"
   V_HELP="View compilation as it happens? Deselect VOYEUR_progress"
   VP_HELP="Display progressbar during compilation? Deselect VOYEUR"
@@ -514,6 +516,7 @@ feature_menu() {
   PRESERVE=${PRESERVE:-on}
   SOUND=${SOUND:-off}
   SUSTAIN=${SUSTAIN:-on}
+  TOOLCHAIN_PROMPT=${TOOLCHAIN_PROMPT:-on}
   VOYEUR=${VOYEUR:-on}
   REAP=${REAP:-on}
   GARBAGE=${GARBAGE:-on}
@@ -561,6 +564,7 @@ feature_menu() {
     "PRESERVE" "Toggle" "$PRESERVE" "$P_HELP" \
     "SOUND" "Toggle" "$SOUND" "$S_HELP" \
     "SUSTAIN" "Toggle" "$SUSTAIN" "$T_HELP" \
+    "TOOLCHAIN_PROMPT" "Toggle" "$TOOLCHAIN_PROMPT" "$TP_HELP" \
     "VIEW_REPORTS" "Toggle" "$VIEW_REPORTS" "$R_HELP" \
     "VOYEUR" "Choice" "$VOYEUR" "$V_HELP" \
     "VOYEUR_progress" "Choice" "$VOYEUR_progress" "$VP_HELP" \
@@ -583,6 +587,7 @@ feature_menu() {
     PRESERVE=off
     SOUND=off
     SUSTAIN=off
+    TOOLCHAIN_PROMPT=off
     VIEW_REPORTS=off
     VOYEUR=off
     REAP=off
@@ -607,6 +612,7 @@ feature_menu() {
         PRESERVE) PRESERVE=on ;;
         SOUND) SOUND=on ;;
         SUSTAIN) SUSTAIN=on ;;
+        TOOLCHAIN_PROMPT) TOOLCHAIN_PROMPT=on ;;
         VIEW_REPORTS) VIEW_REPORTS=on ;;
         VOYEUR) VOYEUR=on ;;
         VOYEUR_progress) if [ $VOYEUR_progress == off ]; then
@@ -638,6 +644,7 @@ feature_menu() {
     set_local_config "PRESERVE" "$PRESERVE"
     set_local_config "SOUND" "$SOUND"
     set_local_config "SUSTAIN" "$SUSTAIN"
+    set_local_config "TOOLCHAIN_PROMPT" "$TOOLCHAIN_PROMPT"
     set_local_config "VIEW_REPORTS" "$VIEW_REPORTS"
     set_local_config "VOYEUR" "$VOYEUR"
     set_local_config "REAP" "$REAP"
@@ -862,6 +869,7 @@ else
     renew) renew ;;
     update) update ;;
     rebuild) rebuild ;;
+    toolchain) shift && rebuild_toolchain $@ ;;
     optimize) optimize_menu ;;
     set) shift && setvar $@ ;;
     unset) shift && unsetvar $@ ;;
