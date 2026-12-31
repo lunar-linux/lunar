@@ -234,6 +234,35 @@ find_section() {
 }
 
 
+# function : set_wanted_module
+# usage    : set_wanted_module <module>
+# purpose  : tie WANT_VERSION (--want) to the one module it was given for.
+#            Both are exported, so the lin and lget processes started for
+#            dependencies, triggers or by POST_INSTALL inherit them, and
+#            wants_version keeps the version away from other modules there.
+#            Returns 1 if there isn't exactly one module.
+set_wanted_module() {
+  debug_msg "set_wanted_module ($@)"
+  # nothing wanted, or inherited from a parent that has set the module
+  if [[ -z "$WANT_VERSION" ]] || [[ -n "$WANT_MODULE" ]] ; then
+    return 0
+  fi
+  if (( $# != 1 )) ; then
+    error_message "${PROBLEM_COLOR}Error:${DEFAULT_COLOR}${MESSAGE_COLOR} --want needs exactly one module, not $#${DEFAULT_COLOR}"
+    return 1
+  fi
+  export WANT_MODULE="$1"
+}
+
+
+# function : wants_version
+# usage    : wants_version <module>
+# purpose  : check if --want applies to this module
+wants_version() {
+  [[ -n "$WANT_VERSION" ]] && [[ "$1" == "$WANT_MODULE" ]]
+}
+
+
 # function : run_details
 # usage    : run_details module_name ($MODULE is pre-defined or param)
 # purpose  : runs the DETAILS file of a module
@@ -259,7 +288,7 @@ run_details() {
       return 1
     fi
 
-    if [[ -z "$WANT_VERSION" ]] ; then
+    if ! wants_version $1 ; then
       run_module_file $1 DETAILS &> /dev/null || return 255
     else
       temp_create TMP_DETAILS "details.version"
