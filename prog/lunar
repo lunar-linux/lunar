@@ -491,6 +491,7 @@ feature_menu() {
   R_HELP="Prompt to view reports?"
   S_HELP="Play audio with prompts?"
   T_HELP="Disallow lrm of modules that would cause terrible malfunctions?"
+  TP_HELP="Ask to rebuild the full toolchain when one of its modules is updated?"
   U_HELP="Automatically remove old sources and install caches upon lunar update?"
   V_HELP="View compilation as it happens? Deselect VOYEUR_progress"
   VP_HELP="Display progressbar during compilation? Deselect VOYEUR"
@@ -515,6 +516,7 @@ feature_menu() {
   PRESERVE=${PRESERVE:-on}
   SOUND=${SOUND:-off}
   SUSTAIN=${SUSTAIN:-on}
+  TOOLCHAIN_PROMPT=${TOOLCHAIN_PROMPT:-on}
   VOYEUR=${VOYEUR:-on}
   REAP=${REAP:-on}
   GARBAGE=${GARBAGE:-on}
@@ -562,6 +564,7 @@ feature_menu() {
     "PRESERVE" "Toggle" "$PRESERVE" "$P_HELP" \
     "SOUND" "Toggle" "$SOUND" "$S_HELP" \
     "SUSTAIN" "Toggle" "$SUSTAIN" "$T_HELP" \
+    "TOOLCHAIN_PROMPT" "Toggle" "$TOOLCHAIN_PROMPT" "$TP_HELP" \
     "VIEW_REPORTS" "Toggle" "$VIEW_REPORTS" "$R_HELP" \
     "VOYEUR" "Choice" "$VOYEUR" "$V_HELP" \
     "VOYEUR_progress" "Choice" "$VOYEUR_progress" "$VP_HELP" \
@@ -584,6 +587,7 @@ feature_menu() {
     PRESERVE=off
     SOUND=off
     SUSTAIN=off
+    TOOLCHAIN_PROMPT=off
     VIEW_REPORTS=off
     VOYEUR=off
     REAP=off
@@ -608,6 +612,7 @@ feature_menu() {
         PRESERVE) PRESERVE=on ;;
         SOUND) SOUND=on ;;
         SUSTAIN) SUSTAIN=on ;;
+        TOOLCHAIN_PROMPT) TOOLCHAIN_PROMPT=on ;;
         VIEW_REPORTS) VIEW_REPORTS=on ;;
         VOYEUR) VOYEUR=on ;;
         VOYEUR_progress) if [ $VOYEUR_progress == off ]; then
@@ -639,6 +644,7 @@ feature_menu() {
     set_local_config "PRESERVE" "$PRESERVE"
     set_local_config "SOUND" "$SOUND"
     set_local_config "SUSTAIN" "$SUSTAIN"
+    set_local_config "TOOLCHAIN_PROMPT" "$TOOLCHAIN_PROMPT"
     set_local_config "VIEW_REPORTS" "$VIEW_REPORTS"
     set_local_config "VOYEUR" "$VOYEUR"
     set_local_config "REAP" "$REAP"

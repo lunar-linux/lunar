@@ -883,8 +883,10 @@ update_modules() {
   done
 
   unset MODULE
-  if CHAIN=$(toolchain_chain $QUEUE) ; then
-    message "${MESSAGE_COLOR}The toolchain is affected. A full rebuild would run before the other updates, in this order:${DEFAULT_COLOR}"
+  if [ "${TOOLCHAIN_PROMPT:-on}" == "on" ] && CHAIN=$(toolchain_chain $QUEUE) ; then
+    message
+    message "${MESSAGE_COLOR}Toolchain modules depend on each other, so a full rebuild is recommended when one"
+    message "changes. It runs first, then the other modules are updated. Build order:${DEFAULT_COLOR}"
     message $CHAIN
     if query "Do you wish to rebuild the full toolchain ? " n ; then
       # the chain builds these, so take them out of the regular queue
