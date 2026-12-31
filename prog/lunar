@@ -61,8 +61,8 @@ hold       module(s)   Place a hold on a checklist of modules
 unhold     module(s)   Remove a hold on a checklist of modules
 exile      module(s)   Remove a module a/o prevent it from being resurrected
 unexile    module(s)   Allows a module to be compiled|resurrected again
-enforce    module(s)   Enforce optinal selection on a list of modules
-unenforce  module(s)   Remove enforce  on a list of modules
+enforce    module(s)   Enforce optional selection on a list of modules
+unenforce  module(s)   Remove enforce on a list of modules
 EOF
   exit 1
 }
