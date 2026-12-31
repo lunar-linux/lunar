@@ -24,7 +24,7 @@ emacs
 is part of the
 .SM Lunar
 source-code package management suite. It is a command-line tool
-for automatically downloading a modules associated source files. 
+for automatically downloading a module's associated source files. 
 .SH "OPTIONS"
 .TP
 .B lget
@@ -34,7 +34,7 @@ This automatically downloads the specified module sources.
 .TP
 .B lget -a|--all
 .PP
-Download the source code for every single module in moonbase (about 2.5G as of 08/08/2003).
+Download the source code for every single module in moonbase.
 This is useful if you have a fast link or want to start your own Lunar source code mirror.
 .TP
 .B lget -d|--debug
@@ -49,7 +49,7 @@ directory. This is the default location for downloaded sources.
 .TP
 .B lget -h|--help
 .PP
-Outputs short help.
+Shows a short help text. Works without root privileges.
 .TP
 .B lget -u|--url URL module_1
 .PP
@@ -58,7 +58,7 @@ useful if the original link is down.
 .TP
 .B lget -w|--want version
 .PP
-Attempt to download version version of the module by substituting the current
+Attempt to download a different version of the module by substituting the current
 version of the module with the wanted version. May fail if the package requires
 more than one file download, or other reasons.
 .TP

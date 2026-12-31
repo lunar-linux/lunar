@@ -31,97 +31,95 @@
 #                                                          #
 ############################################################
 
+# usage: help [exit code]
 help() {
   cat <<EOF
-LVU -- Lunar View utility (for viewing just about everything in Lunar-Linux)
+Usage: lvu [options] command [arguments]
 
-Usage:      lvu [general options] [command [command parameters]]
+Show information about modules and moonbase.
 
-GENERAL OPTIONS:
+About a module:
+  info module             Show a summary
+  what module             Show the description
+  short module            Show the one-line description
+  version module          Show the version in moonbase
+  versions module         Show all versions, for modules that have several
+  where module            Show which section it is in
+  website module          Show the website
+  maintainer module       Show the maintainer
+  sources module          List the source files
+  urls [module]           List the download URLs of a module, or of all
+  DETAILS module          Show a module script: DETAILS, DEPENDS, BUILD, ...
 
--d  |  --debug                  Enables debug messages
--h  |  --help                   Displays this help text
--v  |  --verbose                Increases the level of message output
+Find modules:
+  apropos name            Find modules by name
+  search "phrase"         Search the module descriptions
+  service port|name       Find modules that provide a service
+  section [section]       List the sections, or the modules in one
+  newer yyyymmdd          List modules added to moonbase after a date
+  moonbase                List all of moonbase
+  html                    List all of moonbase as HTML
 
-Commands:
+Installed modules:
+  installed [module]      List installed modules, or show the version of one
+  expired                 List modules that need an update
+  held                    List held modules
+  exiled                  List exiled modules
+  enforced                List enforced modules
+  missing                 List installed modules that are gone from moonbase
+  failed                  List modules whose last install failed
+  older yyyymmdd          List modules installed on or before a date
+  size [module]           Show the installed size of a module, or of all (slow)
+  pam                     List modules that use Linux-PAM
 
-Invoke lvu with desired command followed by arguments.
-Please note that anything in brackets [ ] is optional.
+Dependencies:
+  tree module             Show what a module depends on, as a tree
+  stree module            Same as tree, but much shorter
+  eert module             Show which installed modules depend on it, as a tree
+  leert module            Same as eert, but for all of moonbase
+  depends module          List installed modules that depend on it
+  links module            List modules whose libraries it links to
+  leafs                   List installed modules that nothing depends on
+  orphans                 List installed modules with missing dependencies
 
-Command     Arguments      Description
+Files:
+  from file               Find out which module installed a file
+  install module          Show which files a module installed
+  sum module              Show checksums of the installed files
+  md5sum module           Show MD5 sums of the installed files
+  compiler module         Show the compiler its programs were built with
+  conflicts               List files that several modules installed
+  alien                   List files that lunar does not track (slow)
 
-what        module         display a module's description
-short       module         display a module's short description
-where       module         display a module's section
-cd          module         change directory to module and execs a new shell
-alien                      discover untracked files
-from        path/file      discover what installed a given file
-leafs                      display installed modules that have no explicit
-                               dependencies on them
-orphans                    display installed modules that are missing
-                               dependencies
-conflicts                  display conflicting files
-moonalyze                  analyze the current moonbase for common issues
-held                       display held modules
-exiled                     display exiled modules
-enforced                   display enforced modules
-expired                    display a list of modules which need an update
-info        module         display terse summary information about module
+Logs:
+  activity [-f] [module]  Show the activity log, -f to follow it
+  updatelog               Show the summary of the last update
+  compile module          Show the compile log
+  voyeur [minutes|module]
+                          Follow the compilation that is running
 
-apropos     "keyword"      display modules with "keyword" in their names,
-                           with their section
+Edit modules (needs ZLOCAL_OVERRIDES on):
+  new module              Create a module
+  edit module             Copy a module to zlocal to edit it
+  diff module             Show the changes in an edited module
+  unedit module           Delete the copy in zlocal
+  submit module           Send an edited module to the Lunar developers
+  cd module               Open a shell in the module directory
+  moonalyze               Check moonbase for common problems
 
-search      "phrase"       searches all modules long descriptions for phrase.
-service     port|acronym   displays modules that provide that service
+Snapshots:
+  export                  Save the configuration and the module list
+  import snapshot         Restore a snapshot and install its modules
 
-website     module         display a module's website
-install     module         display an install log
-size        [module]       find and show installed size of a module
-                               or ALL (slow)
-installed   [module]       display installed modules/version of module
-missing                    display installed but deleted modules from moonbase
-compile     module         display a compile log
-compiler    module         display the compiler version used
-links       module         display a list of modules that this module links to
-sources     [module]       display source files for a module
-urls        [module]       display all URLs for a module
-maintainer  module         display maintainer for a module
-version     module         display version of module in moonbase
+Options:
+  -d, --debug             Show debug messages
+  -v, --verbose           Show more messages
+  -h, --help              Show this help
 
-new         module         attempt to create a new module from scratch
-edit        module         copy a module to zlocal for editing
-diff        module         view changes on edited module
-submit      module         attempt to submit a module to the lunar ML
-unedit      module         delete zlocal copy of a module
-
-sum         [module]       display checksums
-md5sum      [module]       display md5sums
-
-export                     make snapshot of box's configuration.
-import      snapshot       restores an exported snapshot.
-
-section     [section]      display moonbase sections
-moonbase                   display text listing of the moonbase
-html                       display html listing of the moonbase
-updatelog                  display summary log of previous lunar update
-activity    [module]       display main log file
-
-newer       20030801       display available modules newer than Aug 01, 2003
-older       20030101       display modules installed before Jan 01, 2003
-
-voyeur      [delay|module] peak into module compilation
-
-pam                        display installed modules that are Linux-PAM aware
-
-depends     module         displays installed modules that explicitly or
-                               recursively depend on this module.
-tree        module         displays a tree of the module's dependencies
-stree       module         same as 'tree' but highly abbreviated
-eert        module         same as 'tree' but reverse and installed deps only
-leert       module         full reverse dependency tree
-
-\$MODULE_SCRIPT module      will print the module script for that module
+See lvu(1) for details.
 EOF
+
+  exit ${1:-1}
 }
 
 export_snapshot() {
@@ -1727,8 +1725,7 @@ else
         shift
         ;;
       -h | --help)
-        help
-        exit
+        help 0
         ;;
       -v | --verbose)
         export VERBOSE="on"

@@ -3,10 +3,7 @@
 lunar \- menu\-driven software package management utility
 .SH "SYNTAX"
 .B lunar
--d|--debug|-h|--help|-v|--verbose
-.PP
-.B lunar
-[prune|renew|update|rebuild|toolchain|optimize|fix|nofix|fixdepends|resurrect|install|remove|hold|unhold|exile|unexile|enforce|unenforce]
+[options] [command [arguments]]
 .SH "COPYRIGHT"
 .if n lunar(8) is Copyright (C) 2002-2003 Terry Chan with portions copyrighted by previous authors 2001\-2002
 .if t lunar(8) is Copyright \(co 2002-2003 Terry Chan with portions copyrighted by previous authors 2001\-2002
@@ -16,125 +13,125 @@ is an easy\-to\-use menu\-driven (dialog\-based) interface to the
 .I Lunar
 source\-based package management system.
 .SH "OPTIONS"
-.I lunar
-without options will start the menu\-driven package management utility.
-.PP
-.B "-d, --debug"
-enables debug messages, very useful when emailing a bug report
+Without a command,
+.B lunar
+starts the menu\-driven package management utility.
 .TP
-.B "-h, --help"
-outputs short help
+.B "\-d, \-\-debug"
+Shows debug messages, very useful when emailing a bug report.
 .TP
-.B "-v, --verbose"
-increases the level of message output
+.B "\-h, \-\-help"
+Shows a short help text. Works without root privileges.
 .TP
-.I prune
+.B "\-v, \-\-verbose"
+Shows more messages.
+.SH "UPDATE AND REBUILD"
+.TP
+.B update
+Fetches the latest moonbase, updates the lunar module if there is a newer one, and then does a
+.BR renew .
+.TP
+.B renew
+Updates all modules that are out of date, without fetching a new moonbase first. Afterwards it runs
+.B fix
+if AUTOFIX is on and
+.B prune
+if AUTOPRUNE is on.
 .IP
-Removes all old source code and old backups. Since the number of sources on the system grows steadily on a running system, you will need to clean some of the kept copies of sources and compile caches. The source code from previous versions are kept so that the packages can be rolled back to older versions. This does not delete sources that are up to date,
-but not installed.
-.PP
-.I renew
-.IP
-Update all packages without fetching a fresh moonbase first. Does not run prune or autofix. If there is a new major version of gcc, or a new release of glibc or binutils, asks whether to rebuild the whole toolchain before the other packages; the default is no, which updates only the modules that are out of date. Set TOOLCHAIN_PROMPT=off in /etc/lunar/local/config, or in the feature menu, to never ask.
-.PP
-.I update
-.IP
-Fetches a new moonbase, updates all packages and runs (optionally) a prune and autofix.
-.PP
-.I rebuild
-.IP
-automatically rebuilds all installed software packages. This option is non\-interactive and does not start up the menu\-driven interface. It is suitable for use in cron jobs and is useful for rebuilding distributed binaries from source.
-.PP
-.I toolchain [module]
-.IP
+If there is a new major version of gcc, or a new release of glibc or binutils, renew asks whether to rebuild the whole toolchain before the other modules. The default is no, which updates only the modules that are out of date. Set TOOLCHAIN_PROMPT=off in
+.I /etc/lunar/local/config
+or in the feature menu to never ask.
+.TP
+.B rebuild
+Runs
+.B fix
+on all modules and then recompiles every installed module except moonbase and lunar. Asks whether to edit the list first and continues by itself if there is no answer.
+.TP
+.BR toolchain " [\fImodule\fR]"
 Recompiles the toolchain in the order listed in
 .IR /var/lib/lunar/toolchain ,
 starting at the first entry for
 .I module
 and running to the end of the list. Without a module the whole list is built. Stops at the first module that fails.
-.PP
-.I optimize
-.IP
-jump straight into the compiler optimizations menu.
-.PP 
-.I fix
-.IP 
-Check and fix all modules and internal state of lunar. Four methods are available.  The methods can be toggled using lunar\->Option\->Integrity Checking.  A fix is automatically issued afer a
-.B lunar update.
-.IP 
-.I "Find Check"
-.IP 
+.SH "MODULES"
+.TP
+.BR install " \fImodule\fR..."
+Installs modules, see
+.BR lin (8).
+.TP
+.BR remove " \fImodule\fR..."
+Removes modules, see
+.BR lrm (8).
+.TP
+.BR resurrect " \fImodule\fR..."
+Reinstalls modules from the builds cached in
+.I /var/cache/lunar
+instead of compiling them.
+.TP
+.BR hold " \fImodule\fR..."
+Puts installed modules on hold, so that they are not updated or rebuilt.
+.TP
+.BR unhold " \fImodule\fR..."
+Releases held modules.
+.TP
+.BR exile " \fImodule\fR..."
+Prevents modules from being installed, for example because you installed a customized version yourself. Optional dependencies on them are always answered with no. An installed module has to be removed before it can be exiled.
+.TP
+.BR unexile " \fImodule\fR..."
+Allows exiled modules to be installed again.
+.TP
+.BR enforce " \fImodule\fR..."
+The opposite of
+.BR exile :
+optional dependencies on these modules are always answered with yes, and they are installed when needed. Dependencies you already answered stay as they are.
+.TP
+.BR unenforce " \fImodule\fR..."
+Asks about optional dependencies on these modules again.
+.SH "CHECK AND CLEAN UP"
+.TP
+.BR fix " [\fImodule\fR...]"
+Checks the given modules, or all installed ones, and rebuilds those that are broken. There are four checks, which can be turned on and off in the Integrity Checking menu, under the Option Menu:
+.RS
+.IP "Find Check (FIND_CHECK)"
 Discovers missing binary executables, libraries and header files.
-.IP 
-.I MD5 Sum
-.IP 
+.IP "MD5 Sum (MD5SUM_CHECK)"
 Discovers modified executables and libraries.
-.IP 
-.I Ldd Check
-.IP 
-Discovers Broken executables and libraries.
-.IP 
-.I Sym Check
-.IP 
+.IP "Ldd Check (LDD_CHECK)"
+Discovers broken executables and libraries.
+.IP "Sym Check (SYM_CHECK)"
 Discovers mis\-owned symbolic links to files.
-.TP 
-.I nofix
-.IP 
-Check but do not fix modules and internal state.
-.PP 
-.I fixdepends
-.IP 
-Check and fix the dependency database of lunar.
-Reconstructs the depends database without recompiling modules. This might help if your depends database is missing or corrupted.
-.PP 
-.I resurrect
-.IP 
-Reinstalls a module which has been removed but still has the compiled version available.
-.PP
-.I install
-.IP 
-Installs a module.
-.PP
-.I remove
-.IP 
-Removes a module.
-.PP
-.I hold
-.IP 
-Places a module on hold so it cannot be built/rebuilt.
-.PP
-.I unhold
-.IP 
-Removes a module from hold status so it can be built/rebuilt.
-.PP
-.I exile
-.IP 
-Prevents a module from being installed or resurrected. Perhaps because you've installed a customized module.
-.PP
-.I unexile
-.IP 
-Removes a module from exiled status.
-.PP
-.I enforce
-.IP 
-Automatically select yes for optional dependency to this module.
-.PP
-.I unenforce
-.IP 
-Removes a module from enforce list.
-.PP
+.RE
+.TP
+.BR nofix " [\fImodule\fR...]"
+Does the same checks without fixing anything.
+.TP
+.BR fixdepends " [\fImodule\fR...]"
+Reconstructs the dependency database without recompiling modules. This might help if the database is missing or corrupted.
+.TP
+.B prune
+Removes the sources, cached builds and logs that don't belong to the installed version of a module. After this, older versions can no longer be restored with
+.BR "lrm \-\-downgrade" .
+.SH "SETTINGS"
+.TP
+.BR set " [\fIvariable\fR [\fIvalue\fR]]"
+Without arguments, shows all settings in
+.IR /etc/lunar/local/config .
+With a variable, shows that setting; with a value as well, changes it.
+.TP
+.BR unset " \fIvariable\fR"
+Removes a setting, so that its default is used.
+.TP
+.B optimize
+Opens the compiler optimization menu.
 .SH "REQUIREMENTS"
 .I lunar
 requires a connection to the Internet
 .PP 
 .I Bash
-version 2 or higher
+version 4.2 or higher
 .PP 
 .I Dialog
 version 0.9a or higher
-.PP 
-.I Linux
-kernel version 2.4.x or higher.
 .SH "NOTES"
 Options on the
 .I Package Menu

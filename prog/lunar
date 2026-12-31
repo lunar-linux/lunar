@@ -26,45 +26,51 @@
 #                                                          #
 ############################################################
 
+# usage: help [exit code]
 help() {
   cat <<EOF
-Lunar -- a menu-driven software package management utility
+Usage: lunar [options] [command [arguments]]
 
-Example:        lunar
-  This invokes the full-screen interface
+Manage the modules on a Lunar Linux system. Without a command, lunar opens
+the full-screen menu.
 
-Usage:		lunar [general options] [command [command parameters]]
+Update and rebuild:
+  update                  Fetch the latest moonbase, then run renew
+  renew                   Update all modules that are out of date
+  rebuild                 Recompile all installed modules
+  toolchain [module]      Rebuild the toolchain in order, starting at module
 
-General options:
+Modules:
+  install module...       Install modules
+  remove module...        Remove modules
+  resurrect module...     Reinstall modules from the install cache
+  hold module...          Keep modules from being updated or rebuilt
+  unhold module...        Release held modules
+  exile module...         Never install these modules (remove them first)
+  unexile module...       Allow exiled modules again
+  enforce module...       Always say yes to these as optional dependencies
+  unenforce module...     Ask about them again
 
--d  |  --debug                  Enables debug messages
--h  |  --help                   Displays this help text
--v  |  --verbose                Increases the level of message output
+Check and clean up:
+  fix [module...]         Check modules and rebuild broken ones
+  nofix [module...]       Check modules without fixing anything
+  fixdepends [module...]  Repair the dependency database
+  prune                   Remove old sources, cached builds and logs
 
-Commands:
+Settings:
+  set [var [value]]       Show all settings, show one, or change it
+  unset var               Remove a setting
+  optimize                Open the compiler optimization menu
 
-prune                  Removes old sources and install/compile logs
-renew                  Checks ver. against moonbase & recompiles if necessary
-update                 Fetches latest moonbase and then does a "renew"
-rebuild                Recompiles all installed modules
-toolchain  [module]    Recompiles the toolchain in order, starting at module
-optimize               Shortcut to the optimization menu
-fix                    Check and fix all modules and internal state of lunar
-nofix                  Check but do not fix modules and internal state
-fixdepends             Check and fix the dependency database of lunar
-set  [var [value]]     Check internal variable(s) and assign their values
-unset var              Unsets an internal variable
-resurrect  module(s)   Force modulename(s) to be unpacked from /var/cache
-install    module(s)   Install a checklist of modules
-remove     module(s)   Remove a checklist of modules
-hold       module(s)   Place a hold on a checklist of modules
-unhold     module(s)   Remove a hold on a checklist of modules
-exile      module(s)   Remove a module a/o prevent it from being resurrected
-unexile    module(s)   Allows a module to be compiled|resurrected again
-enforce    module(s)   Enforce optional selection on a list of modules
-unenforce  module(s)   Remove enforce on a list of modules
+Options:
+  -d, --debug             Show debug messages
+  -v, --verbose           Show more messages
+  -h, --help              Show this help
+
+See lunar(8) for details.
 EOF
-  exit 1
+
+  exit ${1:-1}
 }
 
 show_modules() {
@@ -833,11 +839,6 @@ if [ -z "$?" ]; then
   exit
 else
   eval set -- $GETOPT_ARGS
-  root_check
-  enviro_check
-  set_priority
-  lunar_setup_signals
-
   while true; do
     case "$1" in
       -d | --debug)
@@ -846,8 +847,7 @@ else
         shift
         ;;
       -h | --help)
-        help
-        exit 1
+        help 0
         ;;
       -v | --verbose)
         export VERBOSE="on"
@@ -863,6 +863,12 @@ else
         ;;
     esac
   done
+
+  # after the options, so that --help works for every user
+  root_check
+  enviro_check
+  set_priority
+  lunar_setup_signals
 
   case "$1" in
     prune) prune ;;

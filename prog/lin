@@ -31,37 +31,42 @@
 # That is a limitation of bash and aliases
 shopt -s expand_aliases
 
+# usage: help [exit code]
 help() {
   cat <<EOF
-Lin installs single or multiple modules
+Usage: lin [options] module...
 
-Example:	lin  nano hdparm sudo
-Usage:		lin  [parameters]  [module]
+Install modules along with their dependencies.
 
-Optional Parameters:
+Build:
+  -c, --compile           Compile even if a cached build exists
+  -R, --resurrect         Install from the cached build
+  -p, --probe             Skip modules that are already up to date
+  -r, --reconfigure       Ask all configuration and dependency questions again
+  -w, --want version      Try another version (turns off integrity checks)
+      --opts 'options'    Add configure options, saved for future builds
+      --deps              Only configure and resolve dependencies
+      --catalyst-immediate
+                          Run triggers after each module, not at the end
+      --ignore-lunar-version
+                          Continue even if moonbase needs a newer lunar
 
--c  |  --compile		Ignore $INSTALL_CACHE and compiles
--d  |  --debug                  Enables debug messages
-       --deps			Configure modules and determine dependencies
--g  |  --download		Configure modules, determine dependencies
-                                and download the sources
--f  |  --from  directory	Specify an alternate for $SOURCE_CACHE
--h  |  --help                   Displays this help text
-       --opts '--enable-xxx'    Add custom configure options to the module
--p  |  --probe                  Only lin if not already installed
--r  |  --reconfigure		Select new dependencies for modules
--R  |  --resurrect              Force to be unpacked from /var/cache/lunar
--s  |  --silent			Decreases the level of message output
--v  |  --verbose                Increases the level of message output
--w  |  --want version           Try to install a different version that is
-                                not in moonbase
-       --catalyst-immediate     Fire CATALYST triggers after each module
-                                instead of after all modules complete
-       --ignore-lunar-version   Continue even if moonbase needs a newer lunar
--4  | --ipv4                    Download sources using ipv4
--6  | --ipv6                    Download sources using ipv6
+Download:
+  -g, --download          Only configure and download the sources
+  -f, --from directory    Use this directory for sources
+  -4, --ipv4              Download over IPv4
+  -6, --ipv6              Download over IPv6
+
+Other options:
+  -d, --debug             Show debug messages
+  -v, --verbose           Show more messages
+  -s, --silent            Show fewer messages and don't ask questions
+  -h, --help              Show this help
+
+See lin(8) for details.
 EOF
-  exit 1
+
+  exit ${1:-1}
 }
 
 main() {
@@ -321,10 +326,6 @@ else
   eval set -- $GETOPT_ARGS
   export IFS="$STANDARD_IFS"
 
-  root_check
-  enviro_check
-  set_priority
-
   while true; do
     case "$1" in
       -c | --compile)
@@ -349,8 +350,7 @@ else
         shift 2
         ;;
       -h | --help)
-        help
-        exit
+        help 0
         ;;
       --opts)
         export PASS_OPTS="$2"
@@ -406,6 +406,11 @@ else
         ;;
     esac
   done
+
+  # after the options, so that --help works for every user
+  root_check
+  enviro_check
+  set_priority
 
   # CATALYST: load trigger cache and initialize loop protection
   load_catalyst_cache

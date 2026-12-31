@@ -33,14 +33,15 @@ Configures the modules, determines their dependencies and download the sources,
 but they are not compiled or installed.
 .TP 
 .B "-f, \-\-from" directory
-Specify an alternate directory to search for source code tarballs. An alternative
-to /var/spool/lunar. 
+Specify an alternate directory for source code tarballs, both to search and to
+download to. An alternative to /var/spool/lunar. 
 .TP 
 .B "\-h, \-\-help"
-Outputs short help.
+Shows a short help text. Works without root privileges.
 .TP
 .B "\-p, \-\-probe"
-Only lin if the module was not previously installed.
+Skips modules that are already installed. With PROBE_EXPIRED on, which is the
+default, installed modules are still updated if they are out of date.
 .TP 
 .B "\-r, \-\-reconfigure"
 Select new configuration and dependencies for modules.
@@ -49,13 +50,13 @@ Select new configuration and dependencies for modules.
 Add arbitrary options to the configure stage of the module. The options are saved for future upgrades but will be erased by using "-r".
 .TP
 .B "\-R, \-\-resurrect"
-Reinstalls a module which has been removed but still has the compiled version available.
+Installs a module from its cached build in /var/cache/lunar instead of compiling it.
 .TP
 .B "\-w, \-\-want (version number)"
 Try to install a different version than the current one in moonbase. Integrity checking is turned off. Success not guaranteed.
 .TP
 .B "\-s, \-\-silent"
-Decreases the level of message output.
+Shows fewer messages, and answers all questions with their default.
 .TP
 .B "\-v, \-\-verbose"
 Increases the level of message output.
@@ -120,51 +121,54 @@ The following settings can be altered in
 It is easier, faster and less error prone to edit them with
 .B lunar.
 .IP GNU_URL
-The GNU Mirror (default: ftp.gnu.org).
+The GNU Mirror (default: https://ftpmirror.gnu.org).
 .IP KERNEL_URL
-The kernel mirror (default: ftp.kernel.org).
+The kernel mirror (default: https://cdn.kernel.org).
 .IP XFREE86_URL
-The xfree86 mirror (default: ftp.xfree86.org).
+The xfree86 mirror (default: http://ftp.xfree86.org/pub/XFree86).
 .IP GNOME_URL
-The GNOME mirror (default: ftp.gnome.org).
+The GNOME mirror (default: https://download.gnome.org).
 .IP KDE_URL
-The KDE mirror (default: ftp.kde.org).
+The KDE mirror (default: https://download.kde.org).
 .IP SFORGE_URL
-The Sourceforge mirror. (default: none).
+The Sourceforge mirror (default: https://downloads.sourceforge.net/sourceforge).
 .IP PATCH_URL
-The default patch mirror. (default: download.lunar\-linux.org/lunar/patches).
+The default patch mirror (default: https://download.lunar\-linux.org/patches/).
 .IP LRESORT_URL
-The default lunar mirror. If all else fails go here! (default: download.lunar\-linux.org/lunar/cache)
+The default lunar mirror. If all else fails go here! (default: https://download.lunar\-linux.org/cache)
 .IP MOONBASE_URL
-The lunar moonbase mirrors. (default: download.lunar\-linux.org/lunar/).
-.IP color
-If set to yes lin outputs nice colour. Green for messages, gray for compiling, yellow for questions, and red for errors.
+The lunar moonbase mirrors (default: https://download.lunar\-linux.org/).
+.IP COLOR
+If set to on lin outputs nice colour. Green for messages, gray for compiling, yellow for questions, and red for errors.
 .IP PROMPT_DELAY
 The delay in seconds that
 .B lin
 pauses when waiting for responses from you.
 .IP MAIL_REPORTS
-If set to yes, installation logs will be mailed to the admin upon a successful compile. Compile logs will be mailed instead upon a failed compilation.
-.IP ADMIN'S_EMAIL
+If set to on, installation logs will be mailed to the admin upon a successful compile. Compile logs will be mailed instead upon a failed compilation.
+.IP ADMIN
 The mailbox where the reports will be mailed. The admin's email address.
 .IP PRESERVE
-When set to yes, configuration files that have been edited will not get deleted when the module is re\-installed
+When set to on, configuration files that have been edited will not get deleted when the module is re\-installed
 .IP SOUND
-If set to yes then sounds will be enabled if the
+If set to on then sounds will be enabled if the
 .I lunar\-sound
 module is installed
 .IP SUSTAIN
-When set to yes this disallows removing of modules that would cause terrible malfunctions. eg glibc, gcc, bash, to name some obvious ones. 
+When set to on this disallows removing of modules that would cause terrible malfunctions. eg glibc, gcc, bash, to name some obvious ones. 
 .IP VIEW_REPORTS
-If set to yes then you will be prompted whether to view reports before and after installation.
+If set to on then you will be prompted whether to view reports before and after installation.
 .IP VOYEUR
-If set to yes then compiler output will be displayed in real time.
+If set to on then compiler output will be displayed in real time.
 .IP REAP
 Deletes files when removing.
 .IP AUTOFIX
-If set to yes whenever a library is updated all packages that depend on that library will be rebuilt. See FIND_CHECK, MD5SUM_CHECK, LDD_CHECK, SYM_CHECK for autofix settings.
+If set to on whenever a library is updated all packages that depend on that library will be rebuilt. See FIND_CHECK, MD5SUM_CHECK, LDD_CHECK, SYM_CHECK for autofix settings.
 .IP FIND_CHECK MD5SUM_CHECK LDD_CHECK SYM_CHECK
-See the \-f options above for explanations of these.
+The checks done by
+.BR "lunar fix" ,
+see
+.BR lunar (8).
 .SH "ADVANCED USAGE"
 .PP 
 Using source code tarballs from an alternate location.
@@ -174,7 +178,7 @@ lin
 /root/spool/lunar
 emacs
 Unless the
-.B \-from
+.B \-\-from
 option is specified lin will always check the
 .I /var/spool/lunar
 directory first to see if the package exists. If the package does not
