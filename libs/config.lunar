@@ -18,13 +18,22 @@
 ############################################################
 
 
+# function : config_regex
+# usage    : config_regex <variable name>
+# purpose  : escape a name like MOONBASE_URL[0] for use in grep and sed
+config_regex() {
+  sed 's/[][\.*^$]/\\&/g' <<< "$1"
+}
+
+
 set_config() {
-  local LINE NEW FILE VAR
+  local LINE NEW FILE VAR REGEX
   debug_msg "set_config ($@)"
 
   FILE=$1
   VAR=$(trim "$2")
-  LINE=$(grep -w "$VAR=.*" "$FILE")
+  REGEX=$(config_regex "$VAR")
+  LINE=$(grep -w "$REGEX=.*" "$FILE")
 
   shift 2
   if [ "$FILE" == "$LOCAL_CONFIG" ] ; then
@@ -40,7 +49,7 @@ set_config() {
 
   lock_file $FILE &&
   if [ -n "$LINE" ] ; then
-    sedit "/^\s*$VAR=/d" $FILE
+    sedit "/^\s*$REGEX=/d" $FILE
   fi
   echo "$NEW" >> $FILE
   unlock_file $FILE
@@ -57,8 +66,7 @@ unset_config() {
 
   lock_file $1 &&
   if [ -n "$2" ] ; then
-    # make sure we escape those ':' characters:
-    sedit "/^[ ]*$2=/d" $1
+    sedit "/^[ ]*$(config_regex "$2")=/d" $1
   fi
   unlock_file $1
 }
@@ -66,7 +74,7 @@ unset_config() {
 
 get_config() {
   if [[ -f $1 ]] ; then
-    grep -w "$2=.*" "$1" | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'
+    grep -w "$(config_regex "$2")=.*" "$1" | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'
   fi
 }
 
