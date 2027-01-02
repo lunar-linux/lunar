@@ -144,8 +144,8 @@ download_module() {
 		done
 		if [ ${SUCCESS:-0} == 0 ] ; then
 			FAILALL=1
-			error_message "${PROBLEM_COLOR}I don't know how to download ${QUERY_COLOR}\"$1\".${DEFAULT_COLOR}"
-			error_message "${MESSAGE_COLOR}Install the package that provides the method and plugin to download it.${DEFAULT_COLOR}"
+			error_message "${PROBLEM_COLOR}Could not download ${FILE_COLOR}$SRC${PROBLEM_COLOR} for ${QUERY_COLOR}\"$1\"${PROBLEM_COLOR} from any of its URLs.${DEFAULT_COLOR}"
+			error_message "${MESSAGE_COLOR}Check the network connection, or install the plugin for this type of URL if it's missing.${DEFAULT_COLOR}"
 		fi
 
 	done
